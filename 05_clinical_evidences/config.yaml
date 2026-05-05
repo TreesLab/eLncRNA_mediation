@@ -1,0 +1,26 @@
+
+
+TCGA_list: [
+  'TCGA-BRCA',
+  'TCGA-UCEC',
+  'TCGA-LGG',
+  'TCGA-HNSC',
+  'TCGA-PRAD',
+  'TCGA-THCA',
+  'TCGA-COAD',
+  'TCGA-LUAD',
+  'TCGA-BLCA',
+  'TCGA-STAD',
+  'TCGA-OV',
+  'TCGA-LIHC',
+  'TCGA-LUSC',
+  'TCGA-CESC',
+  'TCGA-SARC',
+  'TCGA-KIRP'
+]
+
+
+TCGA_star_gene_count_file_list: "refs/TCGA_star_gene_count_file_list.txt"
+
+TCGA_clinical_data: "refs/TCGA_clinic_Cell2018.txt"
+

@@ -1,0 +1,45 @@
+
+
+TCGA_list: [
+  'TCGA-BRCA',
+  'TCGA-UCEC',
+  'TCGA-LGG',
+  'TCGA-HNSC',
+  'TCGA-PRAD',
+  'TCGA-THCA',
+  'TCGA-COAD',
+  'TCGA-LUAD',
+  'TCGA-BLCA',
+  'TCGA-STAD',
+  'TCGA-OV',
+  'TCGA-LIHC',
+  'TCGA-LUSC',
+  'TCGA-CESC',
+  'TCGA-SARC',
+  'TCGA-KIRP'
+]
+
+
+SNP_array_info: "refs/SNP_array_6.space_sep.txt"
+
+TCGA_birdseed_file_list: "refs/TCGA_birdseed_file_list.txt"
+
+impute2_chunk_file: "refs/chromosome_int_start_end.split_regions.txt"
+
+TCGA_star_gene_count_file_list: "refs/TCGA_star_gene_count_file_list.txt"
+
+TCGA_clinical_data: "refs/TCGA_clinic_Cell2018.txt"
+
+# This can be downloaded from "impute2" website
+#  - https://mathgen.stats.ox.ac.uk/impute/1000GP_Phase3.tgz
+1000GP_Phase3:
+  map_files: "refs/1000GP_Phase3/genetic_map_chr{}_combined_b37.txt"
+  hap_files: "refs/1000GP_Phase3/1000GP_Phase3_chr{}.hap.gz"
+  legend_files: "refs/1000GP_Phase3/1000GP_Phase3_chr{}.legend.gz"
+
+# This can be downloaded from UCSC Genome Browser
+chain_file: "refs/hg19ToHg38.over.chain.gz"
+
+
+# This can be downloaded from Gencode or Ensembl
+genome: "refs/GRCh38.p13.genome.fa"

@@ -1,0 +1,31 @@
+# =============================================================================
+# User-editable analysis files
+# =============================================================================
+
+# Mediation eGene list to annotate.
+input_eGene_file: mediation_eGene.txt
+
+# Final annotated output table.
+output_file: results/mediation_add_druggable_STRING_IAS.xlsx
+
+
+# =============================================================================
+# Reference files
+# =============================================================================
+
+# Integrated druggability annotation table.
+druggable_file: refs/druggable_four_datasets.xlsx
+
+# STRING protein-to-Ensembl gene mapping.
+STRING_protein_info: refs/STRING_protein_info_v12_ensembl102.txt
+
+# Download and decompress with refs/download.sh.
+STRING_links: refs/9606.protein.links.v12.0.txt
+
+
+# =============================================================================
+# Runtime parameters
+# =============================================================================
+
+# Number of STRING links rows to read per chunk.
+STRING_links_chunksize: 1000000

@@ -1,0 +1,50 @@
+
+
+GTEx_list: [
+  'muscle_skeletal',
+  'whole_blood',
+  'skin_sun_exposed_lower_leg',
+  'artery_tibial',
+  'adipose_subcutaneous',
+  'thyroid',
+  'nerve_tibial',
+  'skin_not_sun_exposed_suprapubic',
+  'lung',
+  'esophagus_mucosa',
+  'cells_cultured_fibroblasts',
+  'adipose_visceral_omentum',
+  'esophagus_muscularis',
+  'breast_mammary_tissue',
+  'artery_aorta',
+  'heart_left_ventricle',
+  'heart_atrial_appendage',
+  'colon_transverse',
+  'esophagus_gastroesophageal_junction',
+  'stomach',
+  'testis',
+  'colon_sigmoid',
+  'pancreas',
+  'pituitary',
+  'adrenal_gland',
+  'spleen',
+  'prostate',
+  'artery_coronary',
+  'brain_cerebellum',
+  'liver',
+  'brain_cortex',
+  'brain_nucleus_accumbens_basal_ganglia'
+]
+
+GTEx_data_download_links: 'refs/GTEx_data_download_links.txt'
+
+GTEx_expression_file_list: 'refs/GTEx_v8.expression_data.file_list.txt'
+
+GTEx_covariates_data: 'refs/GTEx_v8.covariates_data.file_list.txt'
+
+GTEx_summary_file: 'refs/GTEx_v8_summary.tsv'
+
+GTEx_SNV_file: "GTEx_data/GTEx_Analysis_2017-06-05_v8_WholeGenomeSeq_866Indiv.vcf.gz"
+
+
+# This can be downloaded from Gencode or Ensembl
+genome: "refs/GRCh38.p13.genome.fa"
