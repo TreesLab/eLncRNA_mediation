@@ -17,6 +17,10 @@ This repository is organized as a stepwise Snakemake pipeline. Each numbered dir
 | 07 | `07_GWAS_enrichment_analyses/` | Run GWAS enrichment analyses using eQTL-derived annotations. |
 | 08 | `08_add_druggability_and_STRING_IAS/` | Annotate mediation eGenes with druggability and STRING IAS evidence. |
 
+## Results
+
+Selected processed results are available on Zenodo: [10.5281/zenodo.17605304](https://doi.org/10.5281/zenodo.17605304).
+
 ## Basic Usage
 
 Run each step from its own directory. The exact Snakefile names and aggregate targets are documented in each numbered directory's `README.md`.
