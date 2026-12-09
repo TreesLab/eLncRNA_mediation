@@ -112,6 +112,27 @@ rule all_filtered_nominal_cis_QTLs:
         )
 
 
+rule add_custom_snp_id_to_cis_QTLs:
+    input:
+        cisQTL = "eQTLs/{sample_id}/{gene_type}/{sample_id}.{gene_type}.cisQTL_nominal.pass_threshold.txt",
+        SNP_info = "SNPs/{sample_id}/{sample_id}.maf.txt"
+    output:
+        "eQTLs/{sample_id}/{gene_type}/{sample_id}.{gene_type}.cisQTL_nominal.pass_threshold.with_custom_snp_id.tsv"
+    container:
+        "docker://treeslab/toolbox:0.3.0"
+    script:
+        "scripts/add_custom_snp_id_to_cis_qtls.py"
+
+
+rule all_filtered_nominal_cis_QTLs_with_custom_snp_id:
+    input:
+        expand(
+            "eQTLs/{sample_id}/{gene_type}/{sample_id}.{gene_type}.cisQTL_nominal.pass_threshold.with_custom_snp_id.tsv",
+            sample_id=config['sample_list'],
+            gene_type=['lncRNA', 'protein_coding']
+        )
+
+
 # shrink VCF SNPs to QTLs
 
 rule get_QTL_IDs:
@@ -274,6 +295,34 @@ rule all_passed_trans_QTLs:
         ),
         expand(
             "eQTLs/{sample_id}/{gene_type_1}/{sample_id}.{gene_type_2}.trans_QTL_nominal.hits.sorted.passed.txt",
+            sample_id=config['sample_list'],
+            gene_type_1='protein_coding',
+            gene_type_2='lncRNA',
+        ),
+
+
+rule add_custom_snp_id_to_trans_QTLs:
+    input:
+        transQTL = "eQTLs/{sample_id}/{gene_type_1}/{sample_id}.{gene_type_2}.trans_QTL_nominal.hits.sorted.passed.txt",
+        SNP_info = "SNPs/{sample_id}/{sample_id}.maf.txt"
+    output:
+        "eQTLs/{sample_id}/{gene_type_1}/{sample_id}.{gene_type_2}.trans_QTL_nominal.hits.sorted.passed.with_custom_snp_id.tsv"
+    container:
+        "docker://treeslab/toolbox:0.3.0"
+    script:
+        "scripts/add_custom_snp_id_to_trans_qtls.py"
+
+
+rule all_passed_trans_QTLs_with_custom_snp_id:
+    input:
+        expand(
+            "eQTLs/{sample_id}/{gene_type_1}/{sample_id}.{gene_type_2}.trans_QTL_nominal.hits.sorted.passed.with_custom_snp_id.tsv",
+            sample_id=config['sample_list'],
+            gene_type_1='lncRNA',
+            gene_type_2='protein_coding',
+        ),
+        expand(
+            "eQTLs/{sample_id}/{gene_type_1}/{sample_id}.{gene_type_2}.trans_QTL_nominal.hits.sorted.passed.with_custom_snp_id.tsv",
             sample_id=config['sample_list'],
             gene_type_1='protein_coding',
             gene_type_2='lncRNA',
