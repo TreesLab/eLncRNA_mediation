@@ -25,17 +25,19 @@ Useful aggregate targets:
 
 | Target | Description |
 | --- | --- |
-| `all_lncQTL_eLncRNA_eGene_results` | Results for the lncQTL-eLncRNA-eGene branch. |
-| `all_eQTL_eGene_eLncRNA_results` | Results for the eQTL-eGene-eLncRNA branch. |
+| `all_lnc_eQTL_eLncRNA_eGene_results` | Results for the lnc-eQTL–eLncRNA–eGene branch. |
+| `all_pc_eQTL_eGene_eLncRNA_results` | Results for the pc-eQTL–eGene–eLncRNA branch. |
 | `all_mediation_results` | Final merged mediation summaries. |
 
 ## Main outputs
 
 | Path | Description |
 | --- | --- |
-| `trios/{sample_id}/trios.lncQTL_eLncRNA_eGene.top_variants.all_results.txt` | Summarized lncQTL-eLncRNA-eGene trios. |
-| `trios/{sample_id}/trios.eQTL_eGene_eLncRNA.top_variants.all_results.txt` | Summarized eQTL-eGene-eLncRNA trios. |
+| `trios/{sample_id}/trios.lnc-eQTL_eLncRNA_eGene.top_variants.all_results.txt` | Summarized lnc-eQTL–eLncRNA–eGene trios. |
+| `trios/{sample_id}/trios.pc-eQTL_eGene_eLncRNA.top_variants.all_results.txt` | Summarized pc-eQTL–eGene–eLncRNA trios. |
 | `trios/{sample_id}/trios.top_variants.merged_results.mediation_types.txt` | Merged mediation summary. |
+
+Scripts that reference the previous branch targets, filenames, or branch-specific TSV columns need to use the updated names.
 
 ## Usage
 
@@ -53,7 +55,7 @@ snakemake -s get_trios.smk --list-rules | grep '^all'
 To run a specific checkpoint target:
 
 ```bash
-snakemake -s get_trios.smk all_lncQTL_eLncRNA_eGene_results --use-apptainer --cores 8
+snakemake -s get_trios.smk all_lnc_eQTL_eLncRNA_eGene_results --use-apptainer --cores 8
 snakemake -s get_trios.smk all_mediation_results --use-apptainer --cores 8
 ```
 
