@@ -1,0 +1,8 @@
+Excluded regions,Inferred,Cancer-associated,Direction-consistent
+None,6664,1750,641
+MHC,6492,1693,614
+17q21.31,6460,1687,618
+MHC + 17q21.31,6288,1630,591
+Three named regions,6207,1617,586
+All converted envelopes + named regions,6003,1564,561
+High coverage (>=95%) envelopes + named regions,6111,1591,572

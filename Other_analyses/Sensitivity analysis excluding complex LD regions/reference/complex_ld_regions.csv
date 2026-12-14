@@ -1,0 +1,38 @@
+region,source_build,chr,source_start,source_end,start_GRCh38,end_GRCh38,mapped_fraction,chain_id,blocks,second_chain_fraction,coordinate_convention,definition
+MHC,hg38,chr6,25391792,33424245,25391792,33424245,,,,,1-based inclusive,Extended MHC
+17q21.31,hg38,chr17,45495836,46707123,45495836,46707123,,,,,1-based inclusive,Published inversion interval
+8p23.1,hg38,chr8,7064966,12716088,7064966,12716088,,,,,1-based inclusive,Published inversion interval
+LD01,hg19,chr1,48000000,52000000,47534328,51534328,1.0,2.0,1.0,0.0,1-based inclusive,Highest-coverage same-chromosome chain envelope
+LD02,hg19,chr2,86000000,100500000,85772877,99883538,0.6821076081305097,1.0,583.0,0.0072641374300594,1-based inclusive,Highest-coverage same-chromosome chain envelope
+LD03,hg19,chr2,134500000,138000000,133742429,137242430,1.0,1.0,2.0,0.0,1-based inclusive,Highest-coverage same-chromosome chain envelope
+LD04,hg19,chr2,183000000,190000000,182135273,189135274,0.9999998571428776,1.0,4.0,0.0,1-based inclusive,Highest-coverage same-chromosome chain envelope
+LD05,hg19,chr3,47500000,50000000,47458510,49962567,0.99994840002064,3.0,40.0,0.0,1-based inclusive,Highest-coverage same-chromosome chain envelope
+LD06,hg19,chr3,83500000,87000000,83450849,86950850,1.0,3.0,2.0,0.0,1-based inclusive,Highest-coverage same-chromosome chain envelope
+LD07,hg19,chr3,89000000,97500000,88950850,97781156,0.6470586297578083,3.0,4.0,0.0,1-based inclusive,Highest-coverage same-chromosome chain envelope
+LD08,hg19,chr5,44500000,50500000,44499898,51204166,0.5000000833333195,5.0,2.0,0.0,1-based inclusive,Highest-coverage same-chromosome chain envelope
+LD09,hg19,chr5,98000000,100500000,98664296,101164296,1.0,5.0,1.0,0.0,1-based inclusive,Highest-coverage same-chromosome chain envelope
+LD10,hg19,chr5,129000000,132000000,129664307,132664308,1.0,5.0,2.0,0.0,1-based inclusive,Highest-coverage same-chromosome chain envelope
+LD11,hg19,chr5,135500000,138500000,136164311,139164311,0.9999996666667778,5.0,3.0,0.0,1-based inclusive,Highest-coverage same-chromosome chain envelope
+LD12,hg19,chr6,25000000,35000000,24999772,35032223,0.99680880031912,6.0,25.0,0.00317439968256,1-based inclusive,Highest-coverage same-chromosome chain envelope
+LD13,hg19,chr6,57000000,64000000,57135202,63290095,0.4149802264313962,6.0,41.0,0.0917787011744712,1-based inclusive,Highest-coverage same-chromosome chain envelope
+LD14,hg19,chr6,140000000,142500000,139678863,142178863,1.0,6.0,1.0,0.0,1-based inclusive,Highest-coverage same-chromosome chain envelope
+LD15,hg19,chr7,55000000,66000000,54932307,66535013,0.6846560286676338,7.0,160.0,0.0155919076734629,1-based inclusive,Highest-coverage same-chromosome chain envelope
+LD16,hg19,chr8,7000000,13000000,7142478,13142491,0.9833333361111106,9.0,6.0,0.0,1-based inclusive,Highest-coverage same-chromosome chain envelope
+LD17,hg19,chr8,43000000,50000000,43144857,49087441,0.5686654901906443,9.0,45.0,0.0019767140033265,1-based inclusive,Highest-coverage same-chromosome chain envelope
+LD18,hg19,chr8,112000000,115000000,110987771,113987771,1.0,9.0,1.0,0.0,1-based inclusive,Highest-coverage same-chromosome chain envelope
+LD19,hg19,chr10,37000000,43000000,36711072,42504552,0.4180095969984005,12.0,4.0,0.0319586613402231,1-based inclusive,Highest-coverage same-chromosome chain envelope
+LD20,hg19,chr11,46000000,57000000,45978449,57232526,0.6441985778001293,10.0,66.0,0.0455827231288433,1-based inclusive,Highest-coverage same-chromosome chain envelope
+LD21,hg19,chr11,87500000,90500000,87789108,90766832,0.983266005577998,10.0,14.0,9.999996666667776e-06,1-based inclusive,Highest-coverage same-chromosome chain envelope
+LD22,hg19,chr12,33000000,40000000,32847066,39606198,0.5714284897959301,11.0,3.0,0.0,1-based inclusive,Highest-coverage same-chromosome chain envelope
+LD23,hg19,chr12,109500000,112000000,109062195,111562196,1.0,11.0,2.0,0.0,1-based inclusive,Highest-coverage same-chromosome chain envelope
+LD24,hg19,chr20,32000000,34500000,33412194,35912078,0.99986360005456,20.0,76.0,0.0,1-based inclusive,Highest-coverage same-chromosome chain envelope
+LD25,hg18,chrX,14150264,16650264,14222221,16722220,0.99999960000016,8.0,2.0,0.0,1-based inclusive,Highest-coverage same-chromosome chain envelope
+LD26,hg18,chrX,25650264,28650264,25722226,28722226,1.0,8.0,1.0,0.0,1-based inclusive,Highest-coverage same-chromosome chain envelope
+LD27,hg18,chrX,33150264,35650264,33222226,35722226,1.0,8.0,1.0,0.0,1-based inclusive,Highest-coverage same-chromosome chain envelope
+LD28,hg18,chrX,55133704,60500000,55090546,58555579,0.6457024275771542,8.0,5.0,0.0,1-based inclusive,Highest-coverage same-chromosome chain envelope
+LD29,hg18,chrX,65133704,67633704,65997137,68497137,1.0,8.0,1.0,0.0,1-based inclusive,Highest-coverage same-chromosome chain envelope
+LD30,hg18,chrX,71633704,77580511,72497129,78438358,0.9956363144732434,8.0,716.0,0.0004775671250862,1-based inclusive,Highest-coverage same-chromosome chain envelope
+LD31,hg18,chrX,80080511,86080511,80938356,86938852,1.0,8.0,8.0,0.0,1-based inclusive,Highest-coverage same-chromosome chain envelope
+LD32,hg18,chrX,100580511,103080511,101438867,103939281,0.99989240004304,8.0,130.0,2.119999152000339e-05,1-based inclusive,Highest-coverage same-chromosome chain envelope
+LD33,hg18,chrX,125602146,128102146,126640482,129140488,0.99999720000112,8.0,12.0,0.0,1-based inclusive,Highest-coverage same-chromosome chain envelope
+LD34,hg18,chrX,129102146,131602146,130140490,132640437,0.99993720002512,8.0,39.0,1.919999232000307e-05,1-based inclusive,Highest-coverage same-chromosome chain envelope

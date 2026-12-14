@@ -1,0 +1,70 @@
+purpose: technical  # Not publication-ready; broad independent loci required for manuscript runs.
+genotypes:
+  format: vcf       # vcf, bcf, or plink (prefix without suffix)
+  path: example/real_chr22.vcf
+  assembly: GRCh38
+  maf: 0.05
+simulation:
+  id: technical
+  repetition: 1
+  seed: 20261111
+  sample_size: 200
+  max_snps: 1200
+  causal_snps: 1
+  pairs_per_case: 2
+  background_transcripts: 400
+  background_causal_fraction: 0.2
+  background_h2: 0.15
+  measured_covariates: 2
+  genotype_pcs: 0  # Single-locus fixture is unsuitable for ancestry PCs; use genome-wide PCs in production.
+  h2_L: 0.25
+  h2_E: 0.25
+  mediation: 0.6
+  direct: 0.3
+  confounding: 0.4
+  residual_variance: 1.0
+  ld_r2: 0.5
+  ld_tolerance: 0.1
+  cases:
+    - {name: null, scenario: S0}
+    - {name: forward, scenario: S1}
+    - {name: reverse, scenario: S2}
+    - {name: horizontal_weak, scenario: S3, h2_E: 0.05}
+    - {name: horizontal_medium, scenario: S3, h2_E: 0.25}
+    - {name: horizontal_strong, scenario: S3, h2_E: 0.5}
+    - {name: LD_0.1, scenario: S4, ld_r2: 0.1}
+    - {name: LD_0.5, scenario: S4, ld_r2: 0.5}
+    - {name: LD_0.9, scenario: S4, ld_r2: 0.9}
+    - {name: direct_0.1, scenario: S5, direct: 0.1}
+    - {name: direct_0.3, scenario: S5, direct: 0.3}
+    - {name: direct_0.6, scenario: S5, direct: 0.6}
+    - {name: confounding_only_0.0, scenario: S6, topology: noncausal, confounding: 0.0}
+    - {name: confounding_only_0.3, scenario: S6, topology: noncausal, confounding: 0.3}
+    - {name: confounding_only_0.6, scenario: S6, topology: noncausal, confounding: 0.6}
+    - {name: confounded_forward_0.3, scenario: S6, topology: forward, confounding: 0.3}
+    - {name: confounded_forward_0.6, scenario: S6, topology: forward, confounding: 0.6}
+    - {name: confounded_reverse_0.3, scenario: S6, topology: reverse, confounding: 0.3}
+    - {name: power_forward_Lweak, scenario: S7, direction: L_to_E, h2_L: 0.05}
+    - {name: power_forward_Lstrong, scenario: S7, direction: L_to_E, h2_L: 0.5}
+    - {name: power_forward_Enoisy, scenario: S7, direction: L_to_E, noise_E: 2.0}
+    - {name: power_reverse_Eweak, scenario: S7, direction: E_to_L, h2_E: 0.05}
+    - {name: power_reverse_Estrong, scenario: S7, direction: E_to_L, h2_E: 0.5}
+    - {name: power_reverse_Lnoisy, scenario: S7, direction: E_to_L, noise_L: 2.0}
+qtl:
+  cis_window: 1000000
+  cis_permutations: 1000
+  trans_permutations: 100
+  trans_nominal_threshold: 0.05
+thresholds:
+  - {qtl: 0.05, pct: 0.05}
+  - {qtl: 0.01, pct: 0.01}
+  - {qtl: 0.05, pct: 0.01}
+  - {qtl: 0.01, pct: 0.05}
+benchmark:
+  workers: 2
+  repetitions: 1
+  sample_sizes: [200]
+calibration:
+  h2: [0.02, 0.05, 0.15, 0.3, 0.5]
+  mediation: [0.2, 0.4, 0.6]
+  # Do not choose a subset after looking at method rankings.

@@ -1,0 +1,91 @@
+scope	case	group	method	repetitions	n_candidates	n_true_mediated	n_true_nonmediated	n_calls	n_calls_on_true_mediated	n_noncausal_calls	n_correct_direction	n_wrong_direction	n_directed_true_mediated	n_unassigned	n_conflicting	n_nonmediated_predictions	n_statistical_association_false
+case	LD_high_forward	High LD	Association	100	1000	1000	0	1000	1000	0				0	0	0	0
+case	LD_high_forward	High LD	BN	100	1000	1000	0	828	828	0	826	2	828	172	0	0	
+case	LD_high_forward	High LD	BN_PCT	100	1000	1000	0	828	828	0	826	2	828	172	0	0	
+case	LD_high_forward	High LD	Full	100	1000	1000	0	828	828	0	826	2	828	172	0	0	
+case	LD_high_forward	High LD	MRPC	100	1000	1000	0	817	817	0	817	0	817	183	0	0	
+case	LD_high_nonmediated	High LD	Association	100	1000	0	1000	847	0	847				153	0	0	0
+case	LD_high_nonmediated	High LD	BN	100	1000	0	1000	1	0	1	0	0	0	126	0	873	
+case	LD_high_nonmediated	High LD	BN_PCT	100	1000	0	1000	1	0	1	0	0	0	306	0	693	
+case	LD_high_nonmediated	High LD	Full	100	1000	0	1000	0	0	0	0	0	0	306	1	693	
+case	LD_high_nonmediated	High LD	MRPC	100	1000	0	1000	0	0	0	0	0	0	135	0	865	
+case	LD_high_reverse	High LD	Association	100	1000	1000	0	1000	1000	0				0	0	0	0
+case	LD_high_reverse	High LD	BN	100	1000	1000	0	828	828	0	824	4	828	172	0	0	
+case	LD_high_reverse	High LD	BN_PCT	100	1000	1000	0	828	828	0	824	4	828	172	0	0	
+case	LD_high_reverse	High LD	Full	100	1000	1000	0	825	825	0	824	1	825	172	3	0	
+case	LD_high_reverse	High LD	MRPC	100	1000	1000	0	814	814	0	813	1	814	186	0	0	
+case	LD_low_forward	Low LD	Association	100	1000	1000	0	1000	1000	0				0	0	0	0
+case	LD_low_forward	Low LD	BN	100	1000	1000	0	918	918	0	917	1	918	82	0	0	
+case	LD_low_forward	Low LD	BN_PCT	100	1000	1000	0	918	918	0	917	1	918	82	0	0	
+case	LD_low_forward	Low LD	Full	100	1000	1000	0	917	917	0	916	1	917	82	1	0	
+case	LD_low_forward	Low LD	MRPC	100	1000	1000	0	910	910	0	910	0	910	90	0	0	
+case	LD_low_nonmediated	Low LD	Association	100	1000	0	1000	61	0	61				939	0	0	0
+case	LD_low_nonmediated	Low LD	BN	100	1000	0	1000	2	0	2	0	0	0	941	0	57	
+case	LD_low_nonmediated	Low LD	BN_PCT	100	1000	0	1000	1	0	1	0	0	0	968	0	31	
+case	LD_low_nonmediated	Low LD	Full	100	1000	0	1000	0	0	0	0	0	0	968	1	31	
+case	LD_low_nonmediated	Low LD	MRPC	100	1000	0	1000	0	0	0	0	0	0	942	0	58	
+case	LD_low_reverse	Low LD	Association	100	1000	1000	0	1000	1000	0				0	0	0	0
+case	LD_low_reverse	Low LD	BN	100	1000	1000	0	900	900	0	899	1	900	100	0	0	
+case	LD_low_reverse	Low LD	BN_PCT	100	1000	1000	0	900	900	0	899	1	900	100	0	0	
+case	LD_low_reverse	Low LD	Full	100	1000	1000	0	899	899	0	899	0	899	100	1	0	
+case	LD_low_reverse	Low LD	MRPC	100	1000	1000	0	894	894	0	893	1	894	106	0	0	
+case	confounded_forward	Confounding	Association	100	1000	1000	0	1000	1000	0				0	0	0	0
+case	confounded_forward	Confounding	BN	100	1000	1000	0	732	732	0	729	3	732	268	0	0	
+case	confounded_forward	Confounding	BN_PCT	100	1000	1000	0	732	732	0	729	3	732	268	0	0	
+case	confounded_forward	Confounding	Full	100	1000	1000	0	728	728	0	725	3	728	268	4	0	
+case	confounded_forward	Confounding	MRPC	100	1000	1000	0	638	638	0	638	0	638	362	0	0	
+case	confounded_nonmediated	Confounding	Association	100	1000	0	1000	999	0	999				1	0	0	0
+case	confounded_nonmediated	Confounding	BN	100	1000	0	1000	364	0	364	0	0	0	125	0	511	
+case	confounded_nonmediated	Confounding	BN_PCT	100	1000	0	1000	364	0	364	0	0	0	125	0	511	
+case	confounded_nonmediated	Confounding	Full	100	1000	0	1000	350	0	350	0	0	0	125	18	507	
+case	confounded_nonmediated	Confounding	MRPC	100	1000	0	1000	12	0	12	0	0	0	968	0	20	
+case	confounded_reverse	Confounding	Association	100	1000	1000	0	1000	1000	0				0	0	0	0
+case	confounded_reverse	Confounding	BN	100	1000	1000	0	754	754	0	749	5	754	246	0	0	
+case	confounded_reverse	Confounding	BN_PCT	100	1000	1000	0	754	754	0	749	5	754	246	0	0	
+case	confounded_reverse	Confounding	Full	100	1000	1000	0	753	753	0	749	4	753	246	1	0	
+case	confounded_reverse	Confounding	MRPC	100	1000	1000	0	655	655	0	655	0	655	345	0	0	
+case	independent_null	Independent null	Association	100	1000	0	1000	41	0	41				959	0	0	41
+case	independent_null	Independent null	BN	100	1000	0	1000	0	0	0	0	0	0	1000	0	0	
+case	independent_null	Independent null	BN_PCT	100	1000	0	1000	0	0	0	0	0	0	1000	0	0	
+case	independent_null	Independent null	Full	100	1000	0	1000	0	0	0	0	0	0	1000	0	0	
+case	independent_null	Independent null	MRPC	100	1000	0	1000	0	0	0	0	0	0	1000	0	0	
+case	pleiotropy_forward	Pleiotropy	Association	100	1000	1000	0	1000	1000	0				0	0	0	0
+case	pleiotropy_forward	Pleiotropy	BN	100	1000	1000	0	894	894	0	374	520	894	106	0	0	
+case	pleiotropy_forward	Pleiotropy	BN_PCT	100	1000	1000	0	894	894	0	374	520	894	106	0	0	
+case	pleiotropy_forward	Pleiotropy	Full	100	1000	1000	0	873	873	0	353	520	873	106	21	0	
+case	pleiotropy_forward	Pleiotropy	MRPC	100	1000	1000	0	42	42	0	19	23	42	958	0	0	
+case	pleiotropy_nonmediated	Pleiotropy	Association	100	1000	0	1000	871	0	871				129	0	0	0
+case	pleiotropy_nonmediated	Pleiotropy	BN	100	1000	0	1000	3	0	3	0	0	0	111	0	886	
+case	pleiotropy_nonmediated	Pleiotropy	BN_PCT	100	1000	0	1000	3	0	3	0	0	0	219	0	778	
+case	pleiotropy_nonmediated	Pleiotropy	Full	100	1000	0	1000	2	0	2	0	0	0	219	1	778	
+case	pleiotropy_nonmediated	Pleiotropy	MRPC	100	1000	0	1000	0	0	0	0	0	0	119	0	881	
+case	pleiotropy_reverse	Pleiotropy	Association	100	1000	1000	0	1000	1000	0				0	0	0	0
+case	pleiotropy_reverse	Pleiotropy	BN	100	1000	1000	0	897	897	0	356	541	897	103	0	0	
+case	pleiotropy_reverse	Pleiotropy	BN_PCT	100	1000	1000	0	897	897	0	356	541	897	103	0	0	
+case	pleiotropy_reverse	Pleiotropy	Full	100	1000	1000	0	882	882	0	356	526	882	103	15	0	
+case	pleiotropy_reverse	Pleiotropy	MRPC	100	1000	1000	0	53	53	0	20	33	53	947	0	0	
+group	Confounding	Confounding	Association	100	3000	2000	1000	2999	2000	999				1	0	0	0
+group	Confounding	Confounding	BN	100	3000	2000	1000	1850	1486	364	1478	8	1486	639	0	511	
+group	Confounding	Confounding	BN_PCT	100	3000	2000	1000	1850	1486	364	1478	8	1486	639	0	511	
+group	Confounding	Confounding	Full	100	3000	2000	1000	1831	1481	350	1474	7	1481	639	23	507	
+group	Confounding	Confounding	MRPC	100	3000	2000	1000	1305	1293	12	1293	0	1293	1675	0	20	
+group	High LD	High LD	Association	100	3000	2000	1000	2847	2000	847				153	0	0	0
+group	High LD	High LD	BN	100	3000	2000	1000	1657	1656	1	1650	6	1656	470	0	873	
+group	High LD	High LD	BN_PCT	100	3000	2000	1000	1657	1656	1	1650	6	1656	650	0	693	
+group	High LD	High LD	Full	100	3000	2000	1000	1653	1653	0	1650	3	1653	650	4	693	
+group	High LD	High LD	MRPC	100	3000	2000	1000	1631	1631	0	1630	1	1631	504	0	865	
+group	Independent null	Independent null	Association	100	1000	0	1000	41	0	41				959	0	0	41
+group	Independent null	Independent null	BN	100	1000	0	1000	0	0	0	0	0	0	1000	0	0	
+group	Independent null	Independent null	BN_PCT	100	1000	0	1000	0	0	0	0	0	0	1000	0	0	
+group	Independent null	Independent null	Full	100	1000	0	1000	0	0	0	0	0	0	1000	0	0	
+group	Independent null	Independent null	MRPC	100	1000	0	1000	0	0	0	0	0	0	1000	0	0	
+group	Low LD	Low LD	Association	100	3000	2000	1000	2061	2000	61				939	0	0	0
+group	Low LD	Low LD	BN	100	3000	2000	1000	1820	1818	2	1816	2	1818	1123	0	57	
+group	Low LD	Low LD	BN_PCT	100	3000	2000	1000	1819	1818	1	1816	2	1818	1150	0	31	
+group	Low LD	Low LD	Full	100	3000	2000	1000	1816	1816	0	1815	1	1816	1150	3	31	
+group	Low LD	Low LD	MRPC	100	3000	2000	1000	1804	1804	0	1803	1	1804	1138	0	58	
+group	Pleiotropy	Pleiotropy	Association	100	3000	2000	1000	2871	2000	871				129	0	0	0
+group	Pleiotropy	Pleiotropy	BN	100	3000	2000	1000	1794	1791	3	730	1061	1791	320	0	886	
+group	Pleiotropy	Pleiotropy	BN_PCT	100	3000	2000	1000	1794	1791	3	730	1061	1791	428	0	778	
+group	Pleiotropy	Pleiotropy	Full	100	3000	2000	1000	1757	1755	2	709	1046	1755	428	37	778	
+group	Pleiotropy	Pleiotropy	MRPC	100	3000	2000	1000	95	95	0	39	56	95	2024	0	881	

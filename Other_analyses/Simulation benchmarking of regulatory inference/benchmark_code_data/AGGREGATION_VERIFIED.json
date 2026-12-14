@@ -1,0 +1,9 @@
+{
+  "pass_all": true,
+  "ordered_biological_replicates": 100,
+  "repeat_aggregation_exact": true,
+  "files_sha256": {
+    "statistics.tsv": "254b7cb7d5a6d1a6b9c1409f59194b4eaa849ab5862a0481d4b6da9bcf92b079",
+    "counts.tsv": "7602d58dd46ec10c09a361d7d376fe02b584488611f50e55e0aa0dcd2513e09e"
+  }
+}

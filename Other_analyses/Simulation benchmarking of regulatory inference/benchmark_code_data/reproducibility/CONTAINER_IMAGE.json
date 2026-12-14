@@ -1,0 +1,10 @@
+{
+  "image_tag": "elncrna-benchmark:20261111",
+  "image_id": "sha256:9ea43269326d59fc2d3b235575e81fe731b29ae9c20109744bf67545a0c25811",
+  "docker_version": "Docker version 29.9.3, build 5457199",
+  "source_delivery": "Bind-mounted frozen benchmark source; code hashes in companion ZIP manifest",
+  "cpu_limit": 10,
+  "memory_limit": "16g",
+  "dataset_workers": 6,
+  "trans_workers_per_dataset": 2
+}

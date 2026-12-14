@@ -1,0 +1,6 @@
+{
+  "workers": 6,
+  "trans_workers_per_dataset": 2,
+  "mode": "Native Linux scratch; byte-exact verified archives on D",
+  "statistical_configuration_unchanged": true
+}

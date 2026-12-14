@@ -1,0 +1,178 @@
+{
+  "assembly": "GRCh38",
+  "population": "EUR",
+  "samples": 503,
+  "regions": [
+    {
+      "region_id": "R01",
+      "eligible_common_snps": 4583,
+      "selected": 100,
+      "source": "R01.common.vcf.gz",
+      "sha256": "83dce30a2ca2a4fe3e8a6678a31bd9c0f21a8f725ae4dda944ba60143f398648"
+    },
+    {
+      "region_id": "R02",
+      "eligible_common_snps": 5460,
+      "selected": 100,
+      "source": "R02.common.vcf.gz",
+      "sha256": "f59a0498ae4fe197481175c930f8b052b39e50fa76f5497a041d288b4d778932"
+    },
+    {
+      "region_id": "R03",
+      "eligible_common_snps": 1847,
+      "selected": 100,
+      "source": "R03.common.vcf.gz",
+      "sha256": "5b50d853d60080f77230de136d7018da673ec0487668421d7dca29732b1f9ce7"
+    },
+    {
+      "region_id": "R04",
+      "eligible_common_snps": 4764,
+      "selected": 100,
+      "source": "R04.common.vcf.gz",
+      "sha256": "e61d30a0e1c5064e607b1a9819aea541e955be2b96e2fc4f86389c1427d8ba77"
+    },
+    {
+      "region_id": "R05",
+      "eligible_common_snps": 1380,
+      "selected": 100,
+      "source": "R05.common.vcf.gz",
+      "sha256": "0ee143022e5237a457c72f6a2a2e92796a329dd61fb3ea9d64e377c601976614"
+    },
+    {
+      "region_id": "R06",
+      "eligible_common_snps": 5242,
+      "selected": 100,
+      "source": "R06.common.vcf.gz",
+      "sha256": "e31629cf838615a1db3aa047d717917d869ef644be68b91ed6fb71fbaa47fd9e"
+    },
+    {
+      "region_id": "R07",
+      "eligible_common_snps": 4143,
+      "selected": 100,
+      "source": "R07.common.vcf.gz",
+      "sha256": "b171adbdf3109e753ae5ea35da67dd8e2f702bd8cfcee1e40247d801afc4a629"
+    },
+    {
+      "region_id": "R08",
+      "eligible_common_snps": 3808,
+      "selected": 100,
+      "source": "R08.common.vcf.gz",
+      "sha256": "3d7e634a5094283ee09d0a0d5cf7f7308c3fcefb7e2f2e62ad1d00e13442a96e"
+    },
+    {
+      "region_id": "R09",
+      "eligible_common_snps": 5475,
+      "selected": 100,
+      "source": "R09.common.vcf.gz",
+      "sha256": "dbc13f8156f158dee333566f1c315a0163d87d8a60e2c5fb91edadff3da42355"
+    },
+    {
+      "region_id": "R10",
+      "eligible_common_snps": 981,
+      "selected": 100,
+      "source": "R10.common.vcf.gz",
+      "sha256": "311215df2e1ba4a5543a0e22e363661028cfa64a91f112e35d28c4d2b3a40669"
+    },
+    {
+      "region_id": "R11",
+      "eligible_common_snps": 3356,
+      "selected": 100,
+      "source": "R11.common.vcf.gz",
+      "sha256": "b6c7e713f5eaa3a23ea93074a4d1219003303f23de3e8e661fb3efa63106668e"
+    },
+    {
+      "region_id": "R12",
+      "eligible_common_snps": 4174,
+      "selected": 100,
+      "source": "R12.common.vcf.gz",
+      "sha256": "20f7e02d8c57c421203561c3f65a6736d9de4f42e2ee6712db1d54af12ff51a9"
+    },
+    {
+      "region_id": "R13",
+      "eligible_common_snps": 4574,
+      "selected": 100,
+      "source": "R13.common.vcf.gz",
+      "sha256": "20e342d8e73ad745b3eee68d0ccd390c47f4210a06a4418bfe0501497af74203"
+    },
+    {
+      "region_id": "R14",
+      "eligible_common_snps": 4246,
+      "selected": 100,
+      "source": "R14.common.vcf.gz",
+      "sha256": "4ef79a3399ef041fb403375350ecc41509f1b537e6bc1fb0231c55e2cf669ebf"
+    },
+    {
+      "region_id": "R15",
+      "eligible_common_snps": 3502,
+      "selected": 100,
+      "source": "R15.common.vcf.gz",
+      "sha256": "4dd96813f4286d06a9ca74895bbc68d3d478fc0424fda6b77b7efa7b623e03d2"
+    },
+    {
+      "region_id": "R16",
+      "eligible_common_snps": 3599,
+      "selected": 100,
+      "source": "R16.common.vcf.gz",
+      "sha256": "6ba475297d02b8593d230f73809bc5eb35f74d51e53ff95c10d0661f73b394da"
+    },
+    {
+      "region_id": "R17",
+      "eligible_common_snps": 1906,
+      "selected": 100,
+      "source": "R17.common.vcf.gz",
+      "sha256": "ba0bc7cd95a69a725caf8182a3cb3bec41c26c1e159e595ce0647f9fc7c09c34"
+    },
+    {
+      "region_id": "R18",
+      "eligible_common_snps": 4978,
+      "selected": 100,
+      "source": "R18.common.vcf.gz",
+      "sha256": "79cd65669b9618e5121e5ff5727423e939c6b4badae75ff38fb765a38121f317"
+    },
+    {
+      "region_id": "R19",
+      "eligible_common_snps": 3683,
+      "selected": 100,
+      "source": "R19.common.vcf.gz",
+      "sha256": "53deddb54168f2530a600ed015827ba7a79f51f49704b77642c2f250360d4449"
+    },
+    {
+      "region_id": "R20",
+      "eligible_common_snps": 3949,
+      "selected": 100,
+      "source": "R20.common.vcf.gz",
+      "sha256": "e795f78ecb4cc96cb343e6996e98b858de9369772b6aba957dcd9dd437c1a5b2"
+    },
+    {
+      "region_id": "R21",
+      "eligible_common_snps": 4811,
+      "selected": 100,
+      "source": "R21.common.vcf.gz",
+      "sha256": "8b56a7fd1586617f2cb01c96d603d03c776a7a29f6940fd08f62b7f1cfb7eaf5"
+    },
+    {
+      "region_id": "R22",
+      "eligible_common_snps": 3394,
+      "selected": 100,
+      "source": "R22.common.vcf.gz",
+      "sha256": "81ff461c2c9e7d4a0e0f089b88ffeb6e6e2d678f216db85609a0b2131a24fc41"
+    },
+    {
+      "region_id": "R23",
+      "eligible_common_snps": 3198,
+      "selected": 100,
+      "source": "R23.common.vcf.gz",
+      "sha256": "f0fb214d4485881ae16b6548cefcedbbe77fc0981252a2f0ed41836378bf04c7"
+    },
+    {
+      "region_id": "R24",
+      "eligible_common_snps": 4037,
+      "selected": 100,
+      "source": "R24.common.vcf.gz",
+      "sha256": "0b2a426ae6f2301fa0eb4d21461875731509b85a1ffa62031651ce48c5a911b4"
+    }
+  ],
+  "selection": "100 coordinate-order quantile common complete SNPs per prespecified 2-Mb region",
+  "expression_or_method_results_used": false,
+  "panel_sha256": "e9d1ae76ce623e19fd3019c155242387de90e2900b52252fd0b6db6f01315fde"
+}

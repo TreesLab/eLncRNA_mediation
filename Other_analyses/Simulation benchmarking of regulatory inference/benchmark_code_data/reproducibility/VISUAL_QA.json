@@ -1,0 +1,16 @@
+{
+  "pass_all": true,
+  "worksheets": [
+    "Summary",
+    "Scenario Results",
+    "Statistics and CIs",
+    "Replicate Results",
+    "QTL Detection",
+    "Study Design"
+  ],
+  "reviewed_ranges": 11,
+  "long_column_labels_corrected": true,
+  "headers_and_numbers_legible": true,
+  "main_tables_and_rightmost_metrics_reviewed": true,
+  "formula_error_matches": 0
+}

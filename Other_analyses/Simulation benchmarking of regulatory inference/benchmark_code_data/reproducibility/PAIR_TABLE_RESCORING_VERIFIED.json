@@ -1,0 +1,6 @@
+{
+  "pass_all": true,
+  "pair_predictions": 65000,
+  "truth_pairs": 13000,
+  "replicate_counts_and_summary_statistics_reproduced": true
+}

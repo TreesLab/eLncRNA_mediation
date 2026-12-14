@@ -1,0 +1,16 @@
+{
+  "pass_all": true,
+  "independent_audit": true,
+  "verified_archive_sha256": 100,
+  "rechecked_selected_member_sha256": 400,
+  "verified_raw_archive_bytes": 27825042082,
+  "reclassified_candidate_pair_observations": 13000,
+  "recomputed_method_pair_predictions": 65000,
+  "complete_trans_permutations": 20000,
+  "max_python_ppcor_p_difference": 6.2172489379008806e-15,
+  "same_candidate_universe_all_methods": true,
+  "reference_sha256": "e9d1ae76ce623e19fd3019c155242387de90e2900b52252fd0b6db6f01315fde",
+  "sampled_individuals_per_dataset": 350,
+  "independent_datasets": 100,
+  "numerical_aggregation_reproduced": true
+}

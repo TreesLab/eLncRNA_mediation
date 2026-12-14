@@ -1,0 +1,10 @@
+# Equivalent Python orchestrator owns the original-source stages; this target is optional.
+configfile: 'config.yaml'
+rule all:
+    input: 'results/RUN_COMPLETED.json'
+rule benchmark:
+    input:
+        config='config.yaml',
+        genotype=config['genotypes']['path']
+    output: 'results/RUN_COMPLETED.json'
+    shell: 'bash run_benchmark.sh --config {input.config:q} --out results'

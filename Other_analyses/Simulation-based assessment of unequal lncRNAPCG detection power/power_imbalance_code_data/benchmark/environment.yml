@@ -1,0 +1,43 @@
+name: elncrna-benchmark
+channels: [conda-forge, bioconda]
+dependencies:
+  - python=3.11.11
+  - r-base=4.4.2
+  - bcftools=1.21
+  - htslib=1.21
+  - plink=1.90b6.21
+  - snakemake-minimal=8.25.5
+  - r-bnlearn=5.0  # Solver bootstrap only; Docker/setup replaces it with exact original bnlearn 4.9 source.
+  - r-ppcor=1.1
+  - r-readr=2.1.5
+  - bioconductor-qvalue=2.38.0
+  - r-pcalg
+  - bioconductor-rgraphviz
+  - bioconductor-graph
+  - bioconductor-rbgl
+  - bioconductor-impute
+  - bioconductor-preprocesscore
+  - bioconductor-go.db
+  - bioconductor-annotationdbi
+  - r-wgcna
+  - r-compositions
+  - r-ggally
+  - r-gtools
+  - r-mice
+  - r-network
+  - r-psych
+  - r-plyr
+  - pip
+  - pip:
+      - numpy==1.26.4
+      - pandas==2.2.3
+      - scipy==1.13.1
+      - PyYAML==6.0.2
+      - pingouin==0.5.5
+      - pyarrow==18.1.0
+      - pytest==8.3.5
+      - matplotlib==3.9.4
+# A solver lockfile is required after the first successful Linux solve.
+# QTLtools 1.3.1 comes from the original workflow's image, not a nonexistent conda package.
+# MRPC 3.2.0 is vendored and installed in Dockerfile using R CMD INSTALL.
+# Required after conda create: R CMD INSTALL vendor/bnlearn_4.9.tar.gz

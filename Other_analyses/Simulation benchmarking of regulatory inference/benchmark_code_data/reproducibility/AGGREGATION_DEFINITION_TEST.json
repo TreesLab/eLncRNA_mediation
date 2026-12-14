@@ -1,0 +1,6 @@
+{
+  "pass_all": true,
+  "pooled_accuracy_is_ratio_of_summed_counts": true,
+  "empirical_fdr_includes_no_call_replicates_as_zero": true,
+  "association_direction_not_forced": true
+}

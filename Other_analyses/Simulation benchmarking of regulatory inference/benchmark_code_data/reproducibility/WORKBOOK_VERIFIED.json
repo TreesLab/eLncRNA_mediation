@@ -1,0 +1,17 @@
+{
+  "pass_all": true,
+  "worksheets": [
+    "Summary",
+    "Scenario Results",
+    "Statistics and CIs",
+    "Replicate Results",
+    "QTL Detection",
+    "Study Design"
+  ],
+  "checked_table_cells": 215125,
+  "numeric_cells_verified": 144984,
+  "all_numeric_types_retained": true,
+  "zip_crc_verified": true,
+  "excel_error_cells": 0,
+  "english_only": true
+}

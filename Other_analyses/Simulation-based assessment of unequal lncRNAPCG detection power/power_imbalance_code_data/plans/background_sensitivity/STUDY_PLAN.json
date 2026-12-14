@@ -1,0 +1,125 @@
+{
+  "purpose": "background_sensitivity",
+  "repetitions": 10,
+  "workers": 2,
+  "conditions": {
+    "equal_reliability": [
+      0.9,
+      0.9
+    ],
+    "lncRNA_lower_reliability": [
+      0.5,
+      0.9
+    ],
+    "PCG_lower_reliability": [
+      0.9,
+      0.5
+    ]
+  },
+  "configuration": {
+    "purpose": "paired_measurement_reliability_study_part2",
+    "genotypes": {
+      "format": "vcf",
+      "path": "/reference/reference.GRCh38.vcf.gz",
+      "assembly": "GRCh38",
+      "maf": 0.05,
+      "annotation_path": "/reference/reference.snps.tsv"
+    },
+    "simulation": {
+      "id": "n350_rep1",
+      "repetition": 1,
+      "seed": 2026211554,
+      "sample_size": 350,
+      "max_snps": 2400,
+      "causal_snps": 1,
+      "pairs_per_case": 10,
+      "background_transcripts": 5000,
+      "background_causal_fraction": 0.5,
+      "background_h2": 0.15,
+      "measured_covariates": 2,
+      "genotype_pcs": 5,
+      "h2_L": 0.25,
+      "h2_E": 0.25,
+      "mediation": 0.6,
+      "direct": 0.3,
+      "confounding": 0.4,
+      "residual_variance": 1.0,
+      "ld_r2": 0.5,
+      "ld_tolerance": 0.1,
+      "cases": [
+        {
+          "name": "forward",
+          "scenario": "S1"
+        },
+        {
+          "name": "reverse",
+          "scenario": "S2"
+        },
+        {
+          "name": "shared_G_no_mediation",
+          "scenario": "S3"
+        }
+      ],
+      "background_lncRNA_fraction": 0.25,
+      "background_h2_range": [
+        0.02,
+        0.3
+      ]
+    },
+    "qtl": {
+      "cis_window": 1000000,
+      "cis_permutations": 1000,
+      "trans_permutations": 100,
+      "trans_nominal_threshold": 0.05,
+      "adaptive_fdr_prefix": true,
+      "fdr_matrix_format": "npy_gz",
+      "trans_workers": 2
+    },
+    "thresholds": [
+      {
+        "qtl": 0.05,
+        "pct": 0.05
+      }
+    ],
+    "benchmark": {
+      "workers": 1,
+      "repetitions": 1,
+      "sample_sizes": [
+        200
+      ],
+      "candidate_only_inference": true
+    },
+    "calibration": {
+      "h2": [
+        0.02,
+        0.05,
+        0.15,
+        0.3,
+        0.5
+      ],
+      "mediation": [
+        0.2,
+        0.4,
+        0.6
+      ]
+    },
+    "setting_id": "equal_reliability",
+    "measurement": {
+      "reliability": {
+        "lncRNA": 0.9,
+        "protein_coding": 0.9
+      },
+      "scope": "all_candidate_and_background_transcripts",
+      "error_model": "independent Gaussian observation error after the completed SEM",
+      "common_error_draws_across_conditions": true
+    }
+  },
+  "original_permutations": {
+    "cis": 1000,
+    "trans": 100
+  },
+  "genotype_sha256": "e9d1ae76ce623e19fd3019c155242387de90e2900b52252fd0b6db6f01315fde",
+  "design": "paired measurement reliability; not an expression-matched empirical analysis or complete part-3 benchmark",
+  "ci_unit": "independent biological simulation repetitions; paired contrasts resample paired repetitions",
+  "no_result_based_stopping": true
+}

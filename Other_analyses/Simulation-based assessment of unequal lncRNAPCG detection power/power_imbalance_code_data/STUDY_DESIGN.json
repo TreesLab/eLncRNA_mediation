@@ -1,0 +1,29 @@
+{
+  "study": "Reviewer 2 Point 4 unequal lncRNA and PCG power",
+  "design_date_Taipei": "2026-11-12",
+  "sample_size": 350,
+  "primary_paired_repetitions": 100,
+  "primary_background_transcripts": 2000,
+  "background_sensitivity_paired_repetitions": 10,
+  "background_sensitivity_transcripts": 5000,
+  "candidate_pairs_per_topology": 10,
+  "topologies": ["L_to_E", "E_to_L", "shared_G_without_transcript_mediation"],
+  "conditions": {
+    "equal_reliability": {"lncRNA": 0.9, "protein_coding": 0.9},
+    "lncRNA_lower_reliability": {"lncRNA": 0.5, "protein_coding": 0.9},
+    "PCG_lower_reliability": {"lncRNA": 0.9, "protein_coding": 0.5}
+  },
+  "calibration_repetitions_not_additional_independent_evidence": 1,
+  "baseline_is_equal_measurement_reliability_not_equal_QTL_power": true,
+  "measurement_scope": "all candidate and background transcripts",
+  "reliability_parameters_are_prespecified_not_empirically_estimated": true,
+  "primary_method": "Full original BN plus PCT plus complementary consistency rule",
+  "additional_method_outputs": "Existing code also retains BN, BN_PCT, Association, MRPC and branch-preference sensitivities; not a complete part-3 benchmark",
+  "qtl_fdr": 0.05,
+  "pct_p_each": 0.05,
+  "cis_permutations": 1000,
+  "trans_permutations": 100,
+  "stopping_rule": "Fixed repetition counts; never stop or adjust reliability based on favorable direction accuracy",
+  "uncertainty": "4000 bootstrap resamples of biological repetitions, paired for condition contrasts; Monte Carlo SE and valid-repetition counts retained",
+  "scope": "Controlled simulation sensitivity to unequal observation reliability and consequent QTL power; not a TPM-matched empirical study or calibrated causal confidence of actual manuscript axes"
+}

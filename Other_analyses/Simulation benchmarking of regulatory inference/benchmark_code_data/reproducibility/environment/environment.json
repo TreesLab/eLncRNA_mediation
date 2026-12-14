@@ -1,0 +1,73 @@
+{
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.31",
+  "components": [
+    {
+      "component": "QTLtools",
+      "installed": true,
+      "path": "/usr/local/bin/QTLtools",
+      "version_output": "\n\u001b[32mQTLtools\u001b[0m\n  * Authors : Olivier DELANEAU / Halit ONGEN / Emmanouil DERMITZAKIS\n  * Contact : olivier.delaneau@gmail.com / halit.ongen@unige.ch / Emmanouil.Dermitzakis@unige.ch\n  * Webpage : https://qtltools.github.io/qtltools/\n  * Version : 1.3.1\n  * Date    : 13/11/2026 - 12:51:53\n  * Citation: A complete tool set for molecular QTL discovery and analysis, https://doi.org/10.1038/ncomms15452\n\n\u001b[32mUsage:\u001b[0m\n  QTLtools [mode] [options]\n  eg: QTLtools cis --help\n\n\u001b[32mAvailable modes:\u001b[0m\n  bamstat   Calculate basic QC metrics for BAM/SAM\n  mbv       Match BAM to VCF \n  pca       Calculate principal components for a BED/VCF/BCF file\n  correct   Covariate correction of a BED file\n  cis       cis QTL analysis\n  trans     trans QTL analysis\n  fenrich   Functional enrichment for QTLs\n  fdensity  Functional density around QTLs\n  genrich   GWAS enrichment for QTLs\n  rtc       Regulatory Trait Concordance analysis\n  rtc-union Find the union of QTLs\n  extract   Data extraction mode\n  quan      Quantification mode\n  ase       Measure allelic imbalance at every het genotype\n  rep       Replicate QTL associations into independent data set\n  gwas      GWAS tests\n\n\u001b[31mERROR: \u001b[0mUnrecognized QTLtools mode!\n"
+    },
+    {
+      "component": "Rscript",
+      "installed": true,
+      "path": "/opt/bench-env/bin/Rscript",
+      "version_output": "Rscript (R) version 4.4.2 (2024-10-31)\n"
+    },
+    {
+      "component": "bcftools",
+      "installed": true,
+      "path": "/opt/bench-env/bin/bcftools",
+      "version_output": "bcftools 1.21\nUsing htslib 1.21\nCopyright (C) 2024 Genome Research Ltd.\nLicense GPLv3+: GNU GPL version 3 or later <http://gnu.org/licenses/gpl.html>\nThis is free software: you are free to change and redistribute it.\nThere is NO WARRANTY, to the extent permitted by law.\n"
+    },
+    {
+      "component": "plink",
+      "installed": true,
+      "path": "/opt/bench-env/bin/plink",
+      "version_output": "PLINK v1.90b6.21 64-bit (19 Oct 2020)\n"
+    },
+    {
+      "component": "bgzip",
+      "installed": true,
+      "path": "/opt/bench-env/bin/bgzip",
+      "version_output": "bgzip (htslib) 1.21\nCopyright (C) 2024 Genome Research Ltd.\n"
+    },
+    {
+      "component": "tabix",
+      "installed": true,
+      "path": "/opt/bench-env/bin/tabix",
+      "version_output": "tabix (htslib) 1.21\nCopyright (C) 2024 Genome Research Ltd.\n"
+    },
+    {
+      "component": "snakemake",
+      "installed": true,
+      "path": "/opt/bench-env/bin/snakemake",
+      "version_output": "8.25.5\n"
+    },
+    {
+      "component": "R/bnlearn",
+      "installed": true,
+      "version_output": "4.9"
+    },
+    {
+      "component": "R/ppcor",
+      "installed": true,
+      "version_output": "1.1"
+    },
+    {
+      "component": "R/readr",
+      "installed": true,
+      "version_output": "2.1.5"
+    },
+    {
+      "component": "R/qvalue",
+      "installed": true,
+      "version_output": "2.38.0"
+    },
+    {
+      "component": "R/MRPC",
+      "installed": true,
+      "version_output": "3.2.0"
+    }
+  ],
+  "pass_all": true
+}
