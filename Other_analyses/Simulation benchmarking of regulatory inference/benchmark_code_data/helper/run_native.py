@@ -50,6 +50,21 @@ def one(rep):
     path=SCRATCH/'runs'/stem
     if shutil.disk_usage(SCRATCH).free<12*1024**3:raise RuntimeError('Scratch has less than 12 GiB free; partial results retained')
     execute(c,path)
+    record = archive_dataset(path, rep, signature, start)
+    allowed=(SCRATCH/'runs').resolve();resolved=path.resolve()
+    if not resolved.is_relative_to(allowed) or resolved==allowed or resolved.name!=stem:raise RuntimeError('Unsafe scratch cleanup target')
+    shutil.rmtree(resolved)
+    print(json.dumps(dict(event='archive_verified',replicate=rep,seconds=record['elapsed_seconds'],
+        archive_bytes=record['archive_bytes'],members=len(record['files_sha256']))),flush=True)
+    return rep
+
+
+def archive_dataset(path, rep, signature, start):
+    """Verify and publish a scored dataset without removing its working files."""
+    stem = f'rep{rep:03d}'
+    marker = OUT / 'raw/archive_index' / f'{stem}.json'
+    metrics = OUT / 'replicate_metrics' / f'{stem}.tsv'
+    cal = OUT / 'replicate_metrics' / f'{stem}.qtl.tsv'
     counts,qtl=collect(path,rep)
     validation=inspect_dataset(path)
     hashes={str(p.relative_to(path)):sha(p) for p in sorted(path.rglob('*')) if p.is_file()}
@@ -79,12 +94,7 @@ def one(rep):
         qtl_metrics_sha256=sha(cal),elapsed_seconds=time.time()-start)
     marker.parent.mkdir(parents=True,exist_ok=True)
     tmp=marker.with_suffix('.json.partial');tmp.write_text(json.dumps(record,indent=2));os.replace(tmp,marker)
-    allowed=(SCRATCH/'runs').resolve();resolved=path.resolve()
-    if not resolved.is_relative_to(allowed) or resolved==allowed or resolved.name!=stem:raise RuntimeError('Unsafe scratch cleanup target')
-    shutil.rmtree(resolved)
-    print(json.dumps(dict(event='archive_verified',replicate=rep,seconds=record['elapsed_seconds'],
-        archive_bytes=record['archive_bytes'],members=len(hashes))),flush=True)
-    return rep
+    return record
 
 def finalize():
     parts=[pd.read_csv(OUT/'replicate_metrics'/f'rep{rep:03d}.tsv',sep='\t') for rep in range(1,REPETITIONS+1)]
@@ -105,14 +115,27 @@ def finalize():
     (OUT/'AGGREGATION_VERIFIED.json').write_text(json.dumps(report,indent=2))
     return report
 
-def main():
-    p=argparse.ArgumentParser();p.add_argument('--workers',type=int,default=6);p.add_argument('--profile-only',action='store_true');a=p.parse_args()
+def prepare_study():
+    """Check the frozen design and tools before processing datasets."""
     OUT.mkdir(parents=True,exist_ok=True);SCRATCH.mkdir(parents=True,exist_ok=True)
     plan=study_plan();plan['reference_sha256']=sha('/reference/reference.GRCh38.vcf.gz')
     frozen=OUT/'STUDY_PLAN.json'
     if frozen.exists():assert json.loads(frozen.read_text())==json.loads(json.dumps(plan)),'Frozen design changed'
     else:frozen.write_text(json.dumps(plan,indent=2))
     if not preflight(OUT/'reproducibility/environment'):raise RuntimeError('Pinned analysis tools unavailable')
+
+
+def finish_study():
+    """Publish the aggregate results and final completion record."""
+    verification=finalize()
+    (OUT/'RUN_COMPLETED.json').write_text(json.dumps(dict(completed_replicates=100,completed_datasets=100,
+        candidate_pair_observations_per_method=13000,methods=5,verified_archives=100,aggregation=verification),indent=2))
+    print('ALL_ANALYSES_COMPLETED',flush=True)
+
+
+def main():
+    p=argparse.ArgumentParser();p.add_argument('--workers',type=int,default=6);p.add_argument('--profile-only',action='store_true');a=p.parse_args()
+    prepare_study()
     if a.profile_only:
         one(1)
         record=json.loads((OUT/'raw/archive_index/rep001.json').read_text())
@@ -128,9 +151,6 @@ def main():
             rep=future.result();completed+=1
             pd.DataFrame([dict(completed_replicates=completed,planned_replicates=REPETITIONS)]).to_csv(OUT/'progress.tsv',sep='\t',index=False)
             print(json.dumps(dict(event='completed_replicate',replicate=rep,completed=completed,total=REPETITIONS)),flush=True)
-    verification=finalize()
-    (OUT/'RUN_COMPLETED.json').write_text(json.dumps(dict(completed_replicates=100,completed_datasets=100,
-        candidate_pair_observations_per_method=13000,methods=5,verified_archives=100,aggregation=verification),indent=2))
-    print('ALL_ANALYSES_COMPLETED',flush=True)
+    finish_study()
 
 if __name__=='__main__':main()

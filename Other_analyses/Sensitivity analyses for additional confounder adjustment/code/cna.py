@@ -3,6 +3,7 @@
 import csv
 import gzip
 import io
+import os
 import sys
 import zipfile
 from bisect import bisect_left, bisect_right
@@ -133,15 +134,20 @@ def extract_copy_numbers(segments_path, patients, points_by_chromosome):
 
 
 def main():
-    genes = pd.read_csv(RES / "gene_coordinates_hg38.tsv", sep="\t")
-    blocks = read_chain_blocks(CACHE / "hg38ToHg19.over.chain.gz")
+    source_tables = Path(os.environ.get("CONFOUND_TABLE_DIR", RES))
+    chain_path = Path(os.environ.get("CONFOUND_CHAIN", CACHE / "hg38ToHg19.over.chain.gz"))
+    cna_path = Path(os.environ.get("CONFOUND_CNA_PATH", CACHE / "tcga.cna.tsv.gz"))
+    RES.mkdir(parents=True, exist_ok=True)
+    cna_path.parent.mkdir(parents=True, exist_ok=True)
+    genes = pd.read_csv(source_tables / "gene_coordinates_hg38.tsv", sep="\t")
+    blocks = read_chain_blocks(chain_path)
     mapping, points_by_chromosome = map_gene_tss(genes, blocks)
     pd.DataFrame(mapping).to_csv(RES / "cna_coordinate_mapping.tsv", sep="\t", index=False)
 
     patients = set(pd.read_csv(BASE / "TCGA_ESTIMATE_scores.csv").Patient_ID)
     segments_path = BASE / "TCGA somatic CNA/TCGA_mastercalls.abs_segtabs.fixed.txt.zip"
     copy_numbers, conflict_count = extract_copy_numbers(segments_path, patients, points_by_chromosome)
-    copy_numbers.to_csv(CACHE / "tcga.cna.tsv.gz", sep="\t", compression="gzip")
+    copy_numbers.to_csv(cna_path, sep="\t", compression="gzip")
 
     mapped_genes = sum(record["status"] == "unique" for record in mapping)
     print(

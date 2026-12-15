@@ -1,5 +1,34 @@
 # Covariate-adjusted analysis of coordinated clinical support
 
+## Run
+
+From this analysis directory, use Snakemake and install the Python dependencies.
+The versions in `requirements.txt` were tested with Python 3.10 using synthetic
+workbooks.
+
+```sh
+python -m pip install -r requirements.txt
+snakemake --cores 1
+```
+
+Set `table_s4` and `table_s5` in [config.yaml](config.yaml) to the paths of
+the downloaded workbooks. You can also override these settings with
+`--config`. The `assess_clinical_support` rule writes
+`clinical_results.csv` and `clinical_audit.csv.gz` to `output_dir` (default
+`results/`).
+
+To run the script directly:
+
+```sh
+python "Covariate-adjusted analysis of coordinated clinical support.py" \
+  --table-s4 "inputs/Table S4.xlsx" \
+  --table-s5 "inputs/Table S5.xlsx" \
+  --output-dir results
+```
+
+The direct command writes the results next to the script when `--output-dir`
+is omitted.
+
 This analysis asks whether the eGene in an inferred eLncRNA–eGene pair is more likely to have clinical support when the eLncRNA also has support, after adjusting for cancer type and the absolute correlation between the pair's expression profiles. It analyzes TCGA and GTEx pairs separately for differential expression (DE), overall survival (OS), and progression-free interval (PFI).
 
 ## Inputs
@@ -12,22 +41,6 @@ Obtain both Excel workbooks from the article's supplementary materials. Download
 | Additional file 6 (Table S5) | `--table-s5` | `Tiered axes` provides the eLncRNA ID (A), eGene ID (G), tissue (M), dataset code (N), mapped cancer types (O), and pair correlation (P) from row 4 onward. Dataset codes 1 and 2 correspond to TCGA and GTEx, respectively. |
 
 In Table S4, the effect and significance columns are D–S and T–AI for DE and OS on their respective worksheets. The PFI hazard ratios are in AJ–AY and their P values are in AZ–BO on the survival worksheet. The script matches the gene IDs and cancer labels as stored in the two workbooks.
-
-## Run
-
-From this directory, install the Python dependencies and run the script. The workbook names below are examples. Substitute the paths to your downloaded files.
-
-The versions in `requirements.txt` were tested with Python 3.10 using synthetic workbooks.
-
-```sh
-python -m pip install -r requirements.txt
-python "Covariate-adjusted analysis of coordinated clinical support.py" \
-  --table-s4 "inputs/Table S4.xlsx" \
-  --table-s5 "inputs/Table S5.xlsx" \
-  --output-dir results
-```
-
-Omit `--output-dir` to write the results next to the script. Run the script with `--help` to see all options and the default workbook names.
 
 ## Analysis
 

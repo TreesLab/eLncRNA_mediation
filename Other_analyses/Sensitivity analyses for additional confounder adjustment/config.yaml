@@ -1,0 +1,7 @@
+input_dir: inputs
+# Use input_dir/additional_files when null.
+additional_files: null
+chain: cache/hg38ToHg19.over.chain.gz
+output_dir: reproduced_results
+# Use output_dir/results when null.
+report_results_dir: null

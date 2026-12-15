@@ -164,14 +164,14 @@ if __name__ == "__main__":
     parser.add_argument("--reference", type=Path, help="Optional reference workbook for value checks")
     args = parser.parse_args()
     output_dir = args.output_dir
-    pair_annotations = pd.read_csv(output_dir / "R2P8_pair_annotations.csv", keep_default_na=False,
+    pair_annotations = pd.read_csv(output_dir / "pair_annotations.csv", keep_default_na=False,
                                    na_values=[""])
-    axis_annotations = pd.read_csv(output_dir / "R2P8_axis_annotations.csv", keep_default_na=False,
+    axis_annotations = pd.read_csv(output_dir / "axis_annotations.csv", keep_default_na=False,
                                    na_values=[""])
-    summary = pd.read_csv(output_dir / "R2P8_genomic_summary.csv")
+    summary = pd.read_csv(output_dir / "genomic_summary.csv")
     enrichment = sensitivity(pair_annotations)
-    enrichment.to_csv(output_dir / "R2P8_enrichment.csv", index=False)
-    output = output_dir / "R2P8_R3P5_submission_tables.xlsx"
+    enrichment.to_csv(output_dir / "enrichment.csv", index=False)
+    output = output_dir / "genomic_enrichment_tables.xlsx"
     submission_workbook(summary, enrichment, axis_annotations, pair_annotations, output)
     if args.reference:
         verify_workbook(output, args.reference)

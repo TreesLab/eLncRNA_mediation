@@ -1,0 +1,25 @@
+configfile: "config.yaml"
+
+
+rule all:
+    input:
+        "results/COLCA1_results.tsv",
+        "results/COLCA1_diagnostics.tsv"
+
+
+rule assess_COLCA1:
+    input:
+        expression = "cache/colontransverse.expr.npz",
+        genotypes = "cache/colontransverse.geno.npz",
+        covariates = "cache/colontransverse.cov.tsv",
+        cell_composition = "cache/colontransverse.cells.tsv",
+        axes = "results/original_axes.tsv",
+        trios = "results/original_trios.tsv",
+        tiers = "results/original_tiers.tsv",
+        script = "code/colca.py",
+        shared_code = ["code/infer.py", "code/prepare.py"],
+    output:
+        results = "results/COLCA1_results.tsv",
+        diagnostics = "results/COLCA1_diagnostics.tsv",
+    shell:
+        "python {input.script:q}"

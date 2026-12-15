@@ -133,7 +133,7 @@ def characterize(table_s3, gtf, output_dir):
         pairs[ANNOTATION_COLUMNS] = pd.DataFrame(
             [classify_pair(lnc, gene, genes, exons) for lnc, gene in zip(pairs.lnc, pairs.gene)]
         )
-        pairs.to_csv(output_dir / "R2P8_pair_annotations.csv", index=False)
+        pairs.to_csv(output_dir / "pair_annotations.csv", index=False)
 
         axis_sheet = workbook["BN+PCT+bidirectional inference"]
         axis_sheet.reset_dimensions()
@@ -147,8 +147,8 @@ def characterize(table_s3, gtf, output_dir):
             pairs, on=["lnc", "gene"], validate="many_to_one"
         )
         print("axis count", len(axes), flush=True)
-        axes.to_csv(output_dir / "R2P8_axis_annotations.csv", index=False)
-        genomic_summary(pairs, axes).to_csv(output_dir / "R2P8_genomic_summary.csv", index=False)
+        axes.to_csv(output_dir / "axis_annotations.csv", index=False)
+        genomic_summary(pairs, axes).to_csv(output_dir / "genomic_summary.csv", index=False)
     finally:
         workbook.close()
 

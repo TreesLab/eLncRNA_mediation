@@ -1,0 +1,5 @@
+table_s1: "inputs/Additional file 2_TableS1_lead_molQTLs.xlsx"
+table_s3: "inputs/Additional file 4_TableS3_All_trios_BN_PCT_bidirectional.xlsx"
+table_s4: "inputs/Additional file 5_TableS4_Genetic_clinicial_evidence.xlsx"
+output_dir: matched_null_results
+permutations: 1000000

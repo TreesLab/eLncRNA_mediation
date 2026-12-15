@@ -38,12 +38,12 @@ def save_rep(deliver,native,rep,background):
     deliver,native=Path(deliver),Path(native)
     stem=f'rep{rep:03d}'; old=deliver/'runs'/stem; pair=native/'runs'/stem
     finished=deliver/'archive_index'/f'{stem}.json'
-    signature=fingerprint(configuration(rep,'equal_reliability',background))
     datafolder=deliver/'replicate_metrics'; datafolder.mkdir(parents=True,exist_ok=True)
     names=['calibration','impact','audit']
     if finished.exists():
         record=json.loads(finished.read_text())
         archive=deliver/record['archive']
+        signature=fingerprint(configuration(rep,'equal_reliability',background))
         if record['signature']!=signature: raise RuntimeError('Archived analytical code/config changed')
         if not archive.exists() or archive.stat().st_size!=record['archive_bytes']:
             raise RuntimeError('Archived output missing or size changed')
@@ -54,6 +54,25 @@ def save_rep(deliver,native,rep,background):
         pair.parent.mkdir(exist_ok=True)
         shutil.copytree(old,pair)
     values=one(native,rep,background)
+    record = archive_pair(deliver, pair, rep, background, values)
+    # Keep all source material until the producer has verified the archive.
+    resolved=pair.resolve(); allowed=(native/'runs').resolve()
+    if not resolved.is_relative_to(allowed) or resolved==allowed or resolved.name!=stem:
+        raise RuntimeError('Unsafe scratch cleanup path')
+    shutil.rmtree(resolved)
+    print(json.dumps(dict(event='verified_archive_completed',stage=deliver.name,repetition=rep,
+        bytes=record['archive_bytes'],files=len(record['files_sha256']))),flush=True)
+    return values
+
+
+def archive_pair(deliver, pair, rep, background, values):
+    """Publish the three-condition archive and scores after checking every member."""
+    stem = f'rep{rep:03d}'
+    finished = deliver / 'archive_index' / f'{stem}.json'
+    datafolder = deliver / 'replicate_metrics'
+    datafolder.mkdir(parents=True, exist_ok=True)
+    names = ['calibration', 'impact', 'audit']
+    signature = fingerprint(configuration(rep, 'equal_reliability', background))
     checksums,validation=inspect_pair(pair)
     archives=deliver/'archives'; archives.mkdir(exist_ok=True)
     temp=archives/f'{stem}.tar.zst.partial'; archive=archives/f'{stem}.tar.zst'
@@ -88,15 +107,7 @@ def save_rep(deliver,native,rep,background):
         all_members_verified=True,files_sha256=checksums,validation=validation,pairing=pairing)
     finished.parent.mkdir(exist_ok=True)
     tmp=finished.with_suffix('.json.tmp');tmp.write_text(json.dumps(record,indent=2));os.replace(tmp,finished)
-    # Delete only the verified temporary copy on the explicitly mounted Linux scratch
-    # volume. Never delete or move any Windows/D originals here.
-    resolved=pair.resolve(); allowed=(native/'runs').resolve()
-    if not resolved.is_relative_to(allowed) or resolved==allowed or resolved.name!=stem:
-        raise RuntimeError('Unsafe scratch cleanup path')
-    shutil.rmtree(resolved)
-    print(json.dumps(dict(event='verified_archive_completed',stage=deliver.name,repetition=rep,
-        bytes=record['archive_bytes'],files=len(checksums))),flush=True)
-    return values
+    return record
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--stage',required=True)

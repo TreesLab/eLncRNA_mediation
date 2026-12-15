@@ -1,0 +1,103 @@
+from pathlib import Path
+from shlex import join
+
+
+configfile: "config.yaml"
+
+
+INPUTS = Path(config['input_dir'])
+OUTPUT = Path(config['output_dir'])
+EXTRACTED = str(OUTPUT / "prepared/cancer_axis_assignments.csv")
+if config['table_s5'] is not None and config['cancer_rows'] is not None:
+    raise ValueError("Specify table_s5 or cancer_rows, depending on the assignment source.")
+
+CANCER_ROWS = (
+    EXTRACTED if config['table_s5'] is not None
+    else config['cancer_rows'] or str(INPUTS / "cancer_axis_assignments.csv")
+)
+
+SCENARIO = OUTPUT / "{coordinates}"
+COUNTS = str(SCENARIO / "complex_ld_retention_counts.csv")
+CONVERSIONS = str(SCENARIO / "complex_ld_conversion_qc.csv")
+FLAGS = str(SCENARIO / "complex_ld_exclusion_flags.csv")
+VERIFIED = str(SCENARIO / "TableS3_LD_sensitivity.csv")
+
+
+def coordinate_inputs(wildcards):
+    if wildcards.coordinates == "archived":
+        return [config['regions']]
+    return [
+        str(INPUTS / "hg18ToHg38.over.chain.gz"),
+        str(INPUTS / "hg19ToHg38.over.chain.gz"),
+    ]
+
+
+def coordinate_options(wildcards, input):
+    if wildcards.coordinates == "archived":
+        return join(["--archived-regions", input.coordinates[0]])
+    return ""
+
+
+wildcard_constraints:
+    coordinates = "archived|reconverted"
+
+
+rule all:
+    input:
+        VERIFIED.format(coordinates="archived"),
+
+
+rule reconvert:
+    input:
+        VERIFIED.format(coordinates="reconverted"),
+
+
+rule extract_assignments:
+    input:
+        workbook = config['table_s5'] or str(
+            INPUTS / "Additional file 6_TableS5_Tiered eLncRNA-eGene-cancer axes_new.xlsx"
+        ),
+        script = "prepare_cancer_axis_inputs.py",
+    output:
+        EXTRACTED,
+    shell:
+        "python {input.script:q} --table-s5 {input.workbook:q} --output {output:q}"
+
+
+rule recount_axes:
+    input:
+        axes = config['axes'] or str(INPUTS / "tissue_specific_axes.csv"),
+        gtf = config['gtf'] or str(INPUTS / "gencode.v36.annotation.gtf.gz"),
+        assignments = CANCER_ROWS,
+        coordinates = coordinate_inputs,
+        script = "sensitivity_analysis_excluding_complex_ld_regions.py",
+    output:
+        conversions = CONVERSIONS,
+        flags = FLAGS,
+        counts = COUNTS,
+    params:
+        inputs = str(INPUTS),
+        output_dir = str(SCENARIO),
+        coordinate_options = coordinate_options,
+    shell:
+        "python {input.script:q} --inputs {params.inputs:q} "
+        "--axes {input.axes:q} --cancer-rows {input.assignments:q} "
+        "--gtf {input.gtf:q} --output-dir {params.output_dir:q} {params.coordinate_options}"
+
+
+rule verify_retention:
+    input:
+        conversions = CONVERSIONS,
+        flags = FLAGS,
+        counts = COUNTS,
+        assignments = CANCER_ROWS,
+        regions = config['regions'],
+        script = "verify_complex_ld_sensitivity.py",
+    output:
+        VERIFIED,
+    params:
+        inputs = str(INPUTS),
+        output_dir = str(SCENARIO),
+    shell:
+        "python {input.script:q} --inputs {params.inputs:q} --results {params.output_dir:q} "
+        "--regions {input.regions:q} --cancer-rows {input.assignments:q}"

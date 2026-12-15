@@ -1,0 +1,30 @@
+configfile: "config.yaml"
+
+
+rule all:
+    input:
+        f"{config['output_dir']}/matched_null_results.xlsx",
+        f"{config['output_dir']}/matched_null_pair_audit.csv.gz",
+        f"{config['output_dir']}/matched_null_null_or.npz"
+
+
+rule assess_matched_null_support:
+    input:
+        table_s1 = config['table_s1'],
+        table_s3 = config['table_s3'],
+        table_s4 = config['table_s4'],
+        script = "Matched_null_postGWAS_support.py",
+    output:
+        results = f"{config['output_dir']}/matched_null_results.xlsx",
+        audit = f"{config['output_dir']}/matched_null_pair_audit.csv.gz",
+        null_or = f"{config['output_dir']}/matched_null_null_or.npz",
+    params:
+        output_dir = config['output_dir'],
+        permutations = config['permutations'],
+    shell:
+        "python {input.script:q}"
+        " --table-s1 {input.table_s1:q}"
+        " --table-s3 {input.table_s3:q}"
+        " --table-s4 {input.table_s4:q}"
+        " --output-dir {params.output_dir:q}"
+        " --permutations {params.permutations:q}"

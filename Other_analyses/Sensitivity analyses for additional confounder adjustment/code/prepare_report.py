@@ -1,28 +1,109 @@
-"""Prepare a typed report from final result files. Does not rerun inference."""
+"""Prepare typed workbook data from final results."""
+
+import json
+import os
+import sys
 from pathlib import Path
-import sys,os,json
-ROOT=Path(__file__).resolve().parents[1]
-if os.environ.get('CONFOUND_PYTHON_DEPS'):sys.path.insert(0,os.environ['CONFOUND_PYTHON_DEPS'])
-import numpy as np,pandas as pd
-tables={}
-def add(name,df):tables[name]={'columns':list(df.columns),'data':df.astype(object).where(pd.notna(df),None).values.tolist()}
-s=pd.read_csv(ROOT/'results/summary.tsv',sep='\t');a=pd.read_csv(ROOT/'results/axis_results.tsv',sep='\t')
-add('Tissues',s)
-ss=s[s.group.isin(['TCGA','GTEx'])].copy()
-e=a[(a.M0!='unassessable')&np.where(a.dataset=='TCGA',a.M2!='unassessable',a.M1!='unassessable')]
-b=e[e.M0=='L_to_E'];adjusted=np.where(e.dataset=='TCGA',e.M2,e.M1);k=b[np.where(b.dataset=='TCGA',b.M2,b.M1)=='L_to_E']
-ss=pd.concat([ss,pd.DataFrame([dict(group='Combined',model='Final',baseline='M0',original_axes=len(a),assessable_axes=len(e),baseline_L_to_E=len(b),adjusted_L_to_E=int((adjusted=='L_to_E').sum()),retained_L_to_E=len(k),retention_rate=len(k)/len(b))])],ignore_index=True)
-add('Summary',ss)
-ap=a.drop(columns=['Index']).copy()
-for m in ['M0','M1','M2','M0s','M3']:
- na=ap[m].isin(['unassessable','not_applicable']);ap.loc[na,m+'_n']=np.nan
- ap[m+'_evaluable']=np.where(ap[m]=='not_applicable',None,~na)
-for m,base in [('M1','M0'),('M2','M0'),('M3','M0s')]:
- ap[m+'_retention_status']=np.select([ap[m]=='not_applicable',(ap[m]=='unassessable')|(ap[base]=='unassessable'),ap[base]!='L_to_E',ap[m]=='L_to_E'],['not_applicable','not_evaluated','baseline_not_reproduced','retained'],default='not_retained')
-add('Axes',ap)
-add('Branches',pd.read_csv(ROOT/'results/branch_results.tsv.gz',sep='\t'))
-add('Tiers',pd.read_csv(ROOT/'results/tier_retention.tsv',sep='\t'))
-add('COLCA1',pd.read_csv(ROOT/'results/COLCA1_results.tsv',sep='\t'))
-assert len(ap)==6664 and len(tables['Branches']['data'])==19176
-(ROOT/'workbook_data.json').write_text(json.dumps(tables,ensure_ascii=False,allow_nan=False),encoding='utf8')
-print('Final report inputs prepared without reanalysis.')
+
+ROOT = Path(__file__).resolve().parents[1]
+RESULTS = Path(os.environ.get("CONFOUND_RESULTS_DIR", ROOT / "results"))
+
+python_deps = os.environ.get("CONFOUND_PYTHON_DEPS")
+if python_deps:
+    sys.path.insert(0, python_deps)
+
+import numpy as np
+import pandas as pd
+
+
+def report_table(table):
+    # Keep numbers and booleans typed, and write missing cells as JSON null.
+    cells = table.astype(object).where(pd.notna(table), None)
+    return {"columns": list(table.columns), "data": cells.values.tolist()}
+
+
+def build_summary(tissue_summary, axes):
+    dataset_summary = tissue_summary[tissue_summary["group"].isin(["TCGA", "GTEx"])].copy()
+
+    # The final comparison uses TCGA M2 and GTEx M1 against the reconstructed M0.
+    adjusted = np.where(axes["dataset"] == "TCGA", axes["M2"], axes["M1"])
+    assessable = axes[(axes["M0"] != "unassessable") & (adjusted != "unassessable")]
+    baseline = assessable[assessable["M0"] == "L_to_E"]
+
+    adjusted_assessable = np.where(
+        assessable["dataset"] == "TCGA", assessable["M2"], assessable["M1"],
+    )
+    adjusted_baseline = np.where(
+        baseline["dataset"] == "TCGA", baseline["M2"], baseline["M1"],
+    )
+    retained = baseline[adjusted_baseline == "L_to_E"]
+
+    combined = {
+        "group": "Combined",
+        "model": "Final",
+        "baseline": "M0",
+        "original_axes": len(axes),
+        "assessable_axes": len(assessable),
+        "baseline_L_to_E": len(baseline),
+        "adjusted_L_to_E": int((adjusted_assessable == "L_to_E").sum()),
+        "retained_L_to_E": len(retained),
+        "retention_rate": len(retained) / len(baseline),
+    }
+    return pd.concat([dataset_summary, pd.DataFrame([combined])], ignore_index=True)
+
+
+def format_axes(axes):
+    axis_report = axes.drop(columns=["Index"]).copy()
+    for model in ("M0", "M1", "M2", "M0s", "M3"):
+        status = axis_report[model]
+        unavailable = status.isin(["unassessable", "not_applicable"])
+        axis_report.loc[unavailable, f"{model}_n"] = np.nan
+        axis_report[f"{model}_evaluable"] = np.where(
+            status == "not_applicable", None, ~unavailable,
+        )
+
+    for model, baseline in (("M1", "M0"), ("M2", "M0"), ("M3", "M0s")):
+        adjusted_status = axis_report[model]
+        baseline_status = axis_report[baseline]
+        # The first matching condition determines the reported status.
+        axis_report[f"{model}_retention_status"] = np.select(
+            [
+                adjusted_status == "not_applicable",
+                (adjusted_status == "unassessable") | (baseline_status == "unassessable"),
+                baseline_status != "L_to_E",
+                adjusted_status == "L_to_E",
+            ],
+            ["not_applicable", "not_evaluated", "baseline_not_reproduced", "retained"],
+            default="not_retained",
+        )
+
+    return axis_report
+
+
+def main():
+    tissue_summary = pd.read_csv(RESULTS / "summary.tsv", sep="\t")
+    axes = pd.read_csv(RESULTS / "axis_results.tsv", sep="\t")
+    tables = {"Tissues": report_table(tissue_summary)}
+    tables["Summary"] = report_table(build_summary(tissue_summary, axes))
+
+    axis_report = format_axes(axes)
+    tables["Axes"] = report_table(axis_report)
+    for name, filename in (
+        ("Branches", "branch_results.tsv.gz"),
+        ("Tiers", "tier_retention.tsv"),
+        ("COLCA1", "COLCA1_results.tsv"),
+    ):
+        tables[name] = report_table(pd.read_csv(RESULTS / filename, sep="\t"))
+
+    assert len(axis_report) == 6664 and len(tables["Branches"]["data"]) == 19176
+    report_dir = Path(os.environ.get("CONFOUND_REPORT_DIR", ROOT))
+    report_dir.mkdir(parents=True, exist_ok=True)
+    output_path = report_dir / "workbook_data.json"
+    output_path.write_text(
+        json.dumps(tables, ensure_ascii=False, allow_nan=False), encoding="utf8",
+    )
+    print("Final report inputs prepared without reanalysis.")
+
+
+if __name__ == "__main__":
+    main()

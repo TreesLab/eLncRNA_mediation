@@ -1,4 +1,6 @@
-# R2-P8 and R3-P5 genomic configuration and enrichment sensitivity analysis
+# Genomic configuration and enrichment sensitivity analysis
+
+See the [workflow README](../README.md) for the Snakemake entry point.
 
 Manuscript Methods section: **Assessment of inferred eLncRNA-mediated regulatory axes using independent external resources**.
 
@@ -12,7 +14,7 @@ Obtain Table S3 and the GENCODE annotation separately. The paths below are relat
 | --- | --- |
 | `inputs/Additional file 4_TableS3_All_trios_BN_PCT_bidirectional.xlsx` | Obtain Table S3 from the article's Additional file 4. `eLncRNA-eGene pairs`, columns A–K from row 3, supplies unique pairs, inferred-group flags, and the five external-resource flags. `BN+PCT+bidirectional inference` supplies the eLncRNA ID (A), eGene ID (C), and QTL tissue (E) from row 6 onward for axes with column I equal to 1. |
 | `inputs/gencode.v36.annotation.gtf.gz` | Download the GTF for **Comprehensive gene annotation**, region **CHR**, from [GENCODE Human Release 36 (GRCh38.p13)](https://www.gencodegenes.org/human/release_36.html). Keep the file compressed. |
-| `reference/R2P8_R3P5_submission_tables.xlsx` | Final workbook used for optional cell-value verification. |
+| `--reference /path/to/genomic_enrichment_tables.xlsx` | Archived comparison workbook supplied separately for optional cell-value verification. |
 
 ## Run
 
@@ -24,12 +26,12 @@ python Genomic_characterization.py --table-s3 "inputs/Additional file 4_TableS3_
 python Genomic_enrichment_sensitivity.py --output-dir results
 ```
 
-`Genomic_characterization.py` writes the genomic summary, axis annotations, and unique pair annotations as CSVs. `Genomic_enrichment_sensitivity.py` reads those files, writes `R2P8_enrichment.csv`, then writes the four worksheets to `results/R2P8_R3P5_submission_tables.xlsx`.
+`Genomic_characterization.py` writes the genomic summary, axis annotations, and unique pair annotations as CSVs. `Genomic_enrichment_sensitivity.py` reads those files, writes `enrichment.csv`, then writes the four worksheets to `results/genomic_enrichment_tables.xlsx`.
 
 To compare the regenerated workbook with the reference, use the following command in place of the second command above.
 
 ```sh
-python Genomic_enrichment_sensitivity.py --output-dir results --reference reference/R2P8_R3P5_submission_tables.xlsx
+python Genomic_enrichment_sensitivity.py --output-dir results --reference "/path/to/genomic_enrichment_tables.xlsx"
 ```
 
 ## Archived analysis settings

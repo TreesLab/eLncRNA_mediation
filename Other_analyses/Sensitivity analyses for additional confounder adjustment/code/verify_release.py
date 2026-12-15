@@ -13,8 +13,9 @@ def same_value(actual,expected):
  return actual==expected
 
 def main():
- report=json.loads((ROOT/'workbook_data.json').read_text(encoding='utf8'))
- wb=openpyxl.load_workbook(ROOT/'deliverables/confound_results_final.xlsx',read_only=True,data_only=True)
+ report_dir=Path(os.environ.get('CONFOUND_REPORT_DIR', ROOT))
+ report=json.loads((report_dir/'workbook_data.json').read_text(encoding='utf8'))
+ wb=openpyxl.load_workbook(report_dir/'deliverables/confound_results_final.xlsx',read_only=True,data_only=True)
  assert wb.sheetnames==['Summary','Tissues','Axes','Branches','Tiers','COLCA1','Methods']
  count=0
  for name in ['Tissues','Axes','Branches','Tiers','COLCA1']:
@@ -33,7 +34,8 @@ def main():
   for av,c in zip(row,names):assert same_value(av,r[c]),('Summary',c,av,r[c])
  wb.close()
  checks={'status':'passed','typed_report_cells_reconciled':count,'axes':len(report['Axes']['data']),'branch_model_records':len(report['Branches']['data']),'summary_rows':5,'tissue_summary_rows':84,'tier_rows':55,'COLCA1_coefficients':40,'missing_values_not_filled_with_zero':True,'formulas_and_summary_values_reconciled':True}
- (ROOT/'audit/final_report_reconciliation.json').write_text(json.dumps(checks,indent=2),encoding='utf8')
+ (report_dir/'audit').mkdir(parents=True, exist_ok=True)
+ (report_dir/'audit/final_report_reconciliation.json').write_text(json.dumps(checks,indent=2),encoding='utf8')
  print(json.dumps(checks,indent=2))
 
 if __name__=='__main__':main()

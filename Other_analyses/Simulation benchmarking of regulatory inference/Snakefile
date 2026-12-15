@@ -1,0 +1,242 @@
+from os import getegid, geteuid
+from pathlib import Path
+from shlex import join
+
+
+configfile: "config.yaml"
+
+
+ROOT = Path(workflow.basedir).resolve()
+PACKAGE = ROOT / "benchmark_code_data"
+REFERENCE = PACKAGE / "reference"
+OUTPUT = (ROOT / config['output_dir']).resolve()
+SCRATCH = OUTPUT / ".work"
+IMAGE = "elncrna-benchmark:20261111"
+
+if OUTPUT == ROOT or OUTPUT in ROOT.parents or OUTPUT.is_relative_to(PACKAGE):
+    raise ValueError("output_dir must be separate from the analysis inputs")
+
+BENCHMARK_MOUNT = f"{PACKAGE / 'benchmark'}:/opt/benchmark"
+HELPER_MOUNT = f"{PACKAGE / 'helper'}:/helper:ro"
+REFERENCE_MOUNT = f"{REFERENCE}:/reference:ro"
+OUTPUT_MOUNT = f"{OUTPUT}:/deliver"
+SCRATCH_MOUNT = f"{SCRATCH}:/scratch"
+STAGE_RUNNER = str(PACKAGE / "helper" / "run_stage.py")
+NATIVE_RUNNER = str(PACKAGE / "helper" / "run_native.py")
+REPETITIONS = [f"{rep:03d}" for rep in range(1, 101)]
+WORK = str(SCRATCH / "runs" / "rep{rep}")
+ARCHIVE = str(OUTPUT / "raw" / "archives" / "rep{rep}.tar.zst")
+ARCHIVE_INDEX = str(OUTPUT / "raw" / "archive_index" / "rep{rep}.json")
+REPLICATE_METRICS = str(OUTPUT / "replicate_metrics" / "rep{rep}.tsv")
+REPLICATE_QTL = str(OUTPUT / "replicate_metrics" / "rep{rep}.qtl.tsv")
+OBSERVED_FILES = [
+    "data/genotypes.vcf",
+    "data/lncRNA.adjusted.bed",
+    "data/protein_coding.adjusted.bed",
+    "data/lncRNA.normalized.bed",
+    "data/protein_coding.normalized.bed",
+    "data/expression_adjusted.tsv",
+    "data/expression_normalized.tsv",
+    "data/candidates.tsv",
+]
+SIMULATION_FILES = [
+    *OBSERVED_FILES,
+    "data/ground_truth.tsv",
+    "data/manifest.json",
+]
+QTL_FILES = [
+    "qtl_0.05/A.trios.tsv",
+    "qtl_0.05/B.trios.tsv",
+    "qtl_0.05/lncRNA.cis.significant.txt",
+    "qtl_0.05/protein_coding.cis.significant.txt",
+]
+PREDICTIONS_FILE = "qtl_0.05/pct_0.05/predictions.tsv"
+NUMERIC_RESULTS = [
+    str(OUTPUT / "RUN_COMPLETED.json"),
+    str(OUTPUT / "AGGREGATION_VERIFIED.json"),
+    str(OUTPUT / "results" / "replicate_results.tsv"),
+    str(OUTPUT / "results" / "qtl_detection_replicates.tsv"),
+    str(OUTPUT / "results" / "statistics.tsv"),
+    str(OUTPUT / "results" / "counts.tsv"),
+]
+AUDIT_RESULTS = [
+    str(OUTPUT / "reproducibility" / "FINAL_INDEPENDENT_AUDIT.json"),
+    str(OUTPUT / "results" / "five_method_pair_predictions.tsv"),
+    str(OUTPUT / "results" / "ground_truth_pairs.tsv"),
+]
+
+
+def docker_command(_wildcards, threads):
+    """Build the shared container command for one Snakemake job."""
+    return join([
+        "docker", "run", "--rm",
+        "--platform", "linux/amd64",
+        "--cpus", str(threads),
+        "--memory", "16g",
+        "--user", f"{geteuid()}:{getegid()}",
+        "-e", "HOME=/tmp",
+        "-e", "PYTHONDONTWRITEBYTECODE=1",
+        "-e", "PYTHONPATH=/opt/benchmark",
+        "-e", "OPENBLAS_NUM_THREADS=1",
+        "-e", "OMP_NUM_THREADS=1",
+        "-e", "MKL_NUM_THREADS=1",
+        "-v", BENCHMARK_MOUNT,
+        "-v", HELPER_MOUNT,
+        "-v", REFERENCE_MOUNT,
+        "-v", OUTPUT_MOUNT,
+        "-v", SCRATCH_MOUNT,
+        "--entrypoint", "python",
+        IMAGE,
+    ])
+
+
+wildcard_constraints:
+    rep = r"(?:00[1-9]|0[1-9][0-9]|100)"
+
+
+rule all:
+    input:
+        NUMERIC_RESULTS,
+
+
+rule profile:
+    input:
+        expand([ARCHIVE, ARCHIVE_INDEX, REPLICATE_METRICS, REPLICATE_QTL], rep="001"),
+
+
+rule prepare_study:
+    input:
+        benchmark_settings = "benchmark_code_data/benchmark/config.yaml",
+        vcf = "benchmark_code_data/reference/reference.GRCh38.vcf.gz",
+        snps = "benchmark_code_data/reference/reference.snps.tsv",
+        stage_runner = STAGE_RUNNER,
+        native_runner = NATIVE_RUNNER,
+    output:
+        plan = str(OUTPUT / "STUDY_PLAN.json"),
+        environment = str(OUTPUT / "reproducibility" / "environment" / "environment.json"),
+    params:
+        docker = docker_command,
+        scratch = str(SCRATCH),
+    shell:
+        """
+        mkdir -p {params.scratch:q}
+        {params.docker} /helper/run_stage.py prepare-study
+        """
+
+
+rule simulate_dataset:
+    input:
+        study = rules.prepare_study.output,
+        vcf = "benchmark_code_data/reference/reference.GRCh38.vcf.gz",
+        snps = "benchmark_code_data/reference/reference.snps.tsv",
+        runner = STAGE_RUNNER,
+    output:
+        temp([f"{WORK}/{filename}" for filename in SIMULATION_FILES]),
+    priority:
+        10
+    params:
+        docker = docker_command,
+    shell:
+        """
+        {params.docker} /helper/run_stage.py simulate {wildcards.rep:q}
+        """
+
+
+rule discover_qtls:
+    input:
+        vcf = f"{WORK}/data/genotypes.vcf",
+        lnc_bed = f"{WORK}/data/lncRNA.adjusted.bed",
+        gene_bed = f"{WORK}/data/protein_coding.adjusted.bed",
+        plan = rules.prepare_study.output.plan,
+        runner = STAGE_RUNNER,
+    output:
+        temp([f"{WORK}/{filename}" for filename in QTL_FILES]),
+    threads:
+        2
+    priority:
+        20
+    params:
+        docker = docker_command,
+    shell:
+        """
+        {params.docker} /helper/run_stage.py discover-qtls {wildcards.rep:q}
+        """
+
+
+rule predict_regulation:
+    input:
+        observed = [f"{WORK}/{filename}" for filename in OBSERVED_FILES],
+        qtls = rules.discover_qtls.output,
+        plan = rules.prepare_study.output.plan,
+        runner = STAGE_RUNNER,
+    output:
+        temp(f"{WORK}/{PREDICTIONS_FILE}"),
+    priority:
+        30
+    params:
+        docker = docker_command,
+    shell:
+        """
+        {params.docker} /helper/run_stage.py predict {wildcards.rep:q}
+        """
+
+
+rule score_and_archive_dataset:
+    input:
+        simulation = rules.simulate_dataset.output,
+        qtls = rules.discover_qtls.output,
+        predictions = rules.predict_regulation.output,
+        stage_runner = STAGE_RUNNER,
+        native_runner = NATIVE_RUNNER,
+    output:
+        archive = ARCHIVE,
+        index = ARCHIVE_INDEX,
+        metrics = REPLICATE_METRICS,
+        qtl = REPLICATE_QTL,
+    priority:
+        40
+    params:
+        docker = docker_command,
+        keep = [*SIMULATION_FILES, *QTL_FILES, PREDICTIONS_FILE],
+    shell:
+        """
+        {params.docker} /helper/run_stage.py score-and-archive \
+            {wildcards.rep:q} --keep {params.keep:q}
+        """
+
+
+rule summarize_benchmark:
+    input:
+        archives = expand(ARCHIVE, rep=REPETITIONS),
+        indexes = expand(ARCHIVE_INDEX, rep=REPETITIONS),
+        metrics = expand(REPLICATE_METRICS, rep=REPETITIONS),
+        qtl = expand(REPLICATE_QTL, rep=REPETITIONS),
+        stage_runner = STAGE_RUNNER,
+        native_runner = NATIVE_RUNNER,
+    output:
+        NUMERIC_RESULTS,
+    params:
+        docker = docker_command,
+    shell:
+        """
+        {params.docker} /helper/run_stage.py summarize
+        """
+
+
+rule audit:
+    input:
+        summary = rules.summarize_benchmark.output,
+        archives = expand(ARCHIVE, rep=REPETITIONS),
+        indexes = expand(ARCHIVE_INDEX, rep=REPETITIONS),
+        metrics = expand(REPLICATE_METRICS, rep=REPETITIONS),
+        qtl = expand(REPLICATE_QTL, rep=REPETITIONS),
+        runner = str(PACKAGE / "helper" / "audit_final.py"),
+        samples = str(REFERENCE / "samples.EUR.txt"),
+    output:
+        AUDIT_RESULTS,
+    params:
+        docker = docker_command,
+    shell:
+        """
+        {params.docker} /helper/audit_final.py
+        """

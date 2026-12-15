@@ -1,0 +1,3 @@
+table_s4: "inputs/Additional file 5_TableS4_Genetic_clinicial_evidence.xlsx"
+table_s5: "inputs/Additional file 6_TableS5_Tiered eLncRNA-eGene-cancer axes_new.xlsx"
+output_dir: results

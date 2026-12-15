@@ -20,8 +20,8 @@ import pandas as pd
 
 BASE = Path(os.environ.get("CONFOUND_INPUT_DIR", str(ROOT / "inputs")))
 ADD = Path(os.environ.get("CONFOUND_ADDITIONAL_FILES", str(BASE / "additional_files")))
-CACHE = ROOT / "cache"
-RES = ROOT / "results"
+CACHE = Path(os.environ.get("CONFOUND_CACHE_DIR", ROOT / "cache"))
+RES = Path(os.environ.get("CONFOUND_RESULTS_DIR", ROOT / "results"))
 
 
 def norm(tissue):
@@ -69,8 +69,12 @@ def source_tables():
     axis_ids = {(axis.key, axis.L, axis.E): axis.axis_id for axis in axes.itertuples()}
 
     trio_records = []
-    branch_sheets = [("A", "lncQTL_eLncRNA_eGene"), ("B", "eQTL_eGene_eLncRNA")]
-    for branch, sheet_name in branch_sheets:
+    branch_sheets = (
+        ("A", "lnc-eQTL_eLncRNA_eGene", "lncQTL_eLncRNA_eGene"),
+        ("B", "pc-eQTL_eGene_eLncRNA", "eQTL_eGene_eLncRNA"),
+    )
+    for branch, deposited_name, legacy_name in branch_sheets:
+        sheet_name = deposited_name if deposited_name in table_s3.sheetnames else legacy_name
         for row in table_s3[sheet_name].iter_rows(min_row=3, max_col=18, values_only=True):
             tissue, cis_gene, trans_gene = row[0], row[3], row[5]
             if not tissue or not cis_gene or not trans_gene:
@@ -385,6 +389,8 @@ def composition():
 
 
 def main():
+    CACHE.mkdir(parents=True, exist_ok=True)
+    RES.mkdir(parents=True, exist_ok=True)
     axes, trios = source_tables()
     covariates()
     composition()

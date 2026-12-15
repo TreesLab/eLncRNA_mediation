@@ -1,0 +1,4 @@
+table_s3: "inputs/Additional file 4_TableS3_All_trios_BN_PCT_bidirectional.xlsx"
+gtf: inputs/gencode.v36.annotation.gtf.gz
+output_dir: results
+reference: reference_data/reference/genomic_enrichment_tables.xlsx

@@ -1,5 +1,35 @@
 # Matched-null analysis of coordinated post-GWAS support
 
+## Requirements and execution
+
+Run from this analysis directory with Snakemake and the Python dependencies.
+The script was tested with Python 3.10 and the versions in `requirements.txt`.
+
+```sh
+python -m pip install -r requirements.txt
+snakemake --cores 1
+```
+
+Set `table_s1`, `table_s3`, and `table_s4` in [config.yaml](config.yaml) to
+the paths of the downloaded workbooks. The `assess_matched_null_support` rule
+writes the workbook, pair audit, and NumPy archive to `matched_null_results/`.
+The default is 1,000,000 null replicates per dataset and method. To use a
+smaller run and save its results separately, use
+`snakemake --cores 1 --config permutations=1000 output_dir=check_results`.
+
+To run the script directly:
+
+```sh
+python Matched_null_postGWAS_support.py \
+  --table-s1 "inputs/Additional file 2_TableS1_lead_molQTLs.xlsx" \
+  --table-s3 "inputs/Additional file 4_TableS3_All_trios_BN_PCT_bidirectional.xlsx" \
+  --table-s4 "inputs/Additional file 5_TableS4_Genetic_clinicial_evidence.xlsx" \
+  --output-dir "matched_null_results"
+```
+
+The direct command writes to the current directory when `--output-dir` is
+omitted. Use `--permutations` to change the number of null replicates.
+
 This analysis tests whether inferred eLncRNA-mediated pairs show more coordinated post-GWAS support than expected after matching on anchor locus, lead cis-QTL strengths, and expression correlation. It evaluates GTEx and TCGA separately for COLOC, S-PrediXcan, MR, and SMR/HEIDI.
 
 ## Inputs
@@ -8,26 +38,11 @@ Download the three Excel workbooks below from the article's supplementary materi
 
 | Argument | Workbook | Worksheets and data |
 | --- | --- | --- |
-| `--table-s1` | Additional file 2 (Table S1) | `lncRNA_TCGA`, `lncRNA_GTEx`, `PCG_TCGA`, and `PCG_GTEx` provide lead cis-QTLs. The script matches each GRCh38 lead SNP to its nominal P value for the same gene and tissue. |
-| `--table-s3` | Additional file 4 (Table S3) | `lnc-eQTL_eLncRNA_eGene` and `pc-eQTL_eGene_eLncRNA` provide anchor SNPs and pre-adjustment correlations. `BN+PCT+bidirectional inference` provides the full candidate background and mediation labels. |
-| `--table-s4` | Additional file 5 (Table S4) | `Post-GWAS (4 analyses)` provides the dataset, gene ID, and recorded pass flags for the four methods. |
+| `--table-s1` | Additional file 2 (Table S1) | `lncRNA_TCGA`, `lncRNA_GTEx`, `PCG_TCGA`, and `PCG_GTEx` provide gene IDs (A) and paired `lead lnc-eQTL SNP_id (hg38)` or `lead pc-eQTL SNP_id (hg38)` and `nominal P` blocks. Keep the group headings in row 1, matching tissue headings in row 2, and data from row 3. |
+| `--table-s3` | Additional file 4 (Table S3) | `lnc-eQTL_eLncRNA_eGene` and `pc-eQTL_eGene_eLncRNA` supply tissue (A), anchor SNP (B), cis and trans gene IDs (D and F), and pre-adjustment Spearman correlation (L) from row 3. The first sheet uses the eLncRNA as cis and the second uses the eGene as cis. `BN+PCT+bidirectional inference` supplies eLncRNA ID (A), eGene ID (C), tissue (E), and mediation flag (I) from row 6. |
+| `--table-s4` | Additional file 5 (Table S4) | `Post-GWAS (4 analyses)` supplies dataset (B), gene ID (E), and the COLOC, S-PrediXcan, MR, and SMR/HEIDI pass flags (H–K) from row 3. |
 
 Keep the worksheet layout of the revised workbooks. The script checks for 6,664 tissue-level eLncRNA-mediated labels without conflict in Table S3. In Table S4, a method value of `1` records a pass.
-
-## Requirements and execution
-
-The script was tested with Python 3.10 and the package versions in `requirements.txt`. Run the commands from the directory containing the script and substitute the paths to your downloaded workbooks.
-
-```sh
-python -m pip install -r requirements.txt
-python Matched_null_postGWAS_support.py \
-  --table-s1 "inputs/Additional file 2_TableS1_lead_molQTLs.xlsx" \
-  --table-s3 "inputs/Additional file 4_TableS3_All_trios_BN_PCT_bidirectional.xlsx" \
-  --table-s4 "inputs/Additional file 5_TableS4_Genetic_clinicial_evidence.xlsx" \
-  --output-dir "matched_null_results"
-```
-
-Outputs default to the current directory. The default is 1,000,000 null replicates per dataset and method. Add `--permutations 1000` to the command for a shorter check. Use `--help` to see the command syntax.
 
 ## Analysis
 

@@ -1,5 +1,6 @@
 """Summarize sensitivity classifications and retention across models."""
 
+import os
 import sys
 from pathlib import Path
 
@@ -42,7 +43,8 @@ def combine(df, expected):
     return labels[0] if len(set(labels)) == 1 else "conflict"
 
 
-def classify_axes(axes, trios, branches):
+def classify_axes(axes, trios, branches, branch_dir=None):
+    branch_dir = RES if branch_dir is None else branch_dir
     branch_groups = dict(tuple(branches.groupby(["axis_id", "model"])))
     records = []
     for axis in axes.itertuples():
@@ -58,7 +60,7 @@ def classify_axes(axes, trios, branches):
 
         record["unassessable_reason"] = ""
         if record["M0"] == "unassessable":
-            unavailable_path = RES / f"{axis.key}.unavailable.tsv"
+            unavailable_path = branch_dir / f"{axis.key}.unavailable.tsv"
             reason = "insufficient_residual_df_or_nonvariable_branch"
             if unavailable_path.exists():
                 unavailable_axes = pd.read_csv(unavailable_path, sep="\t")
@@ -185,16 +187,19 @@ def summarize_tier_retention(axis_results, original_tiers):
 
 
 def main():
-    axes = pd.read_csv(RES / "original_axes.tsv", sep="\t")
-    trios = pd.read_csv(RES / "original_trios.tsv", sep="\t")
-    tiers = pd.read_csv(RES / "original_tiers.tsv", sep="\t")
+    source_tables = Path(os.environ.get("CONFOUND_TABLE_DIR", RES))
+    branch_dir = Path(os.environ.get("CONFOUND_BRANCH_DIR", RES))
+    RES.mkdir(parents=True, exist_ok=True)
+    axes = pd.read_csv(source_tables / "original_axes.tsv", sep="\t")
+    trios = pd.read_csv(source_tables / "original_trios.tsv", sep="\t")
+    tiers = pd.read_csv(source_tables / "original_tiers.tsv", sep="\t")
     branches = pd.concat(
-        [pd.read_csv(path, sep="\t") for path in sorted(RES.glob("*.branches.tsv"))],
+        [pd.read_csv(path, sep="\t") for path in sorted(branch_dir.glob("*.branches.tsv"))],
         ignore_index=True,
     )
     branches.to_csv(RES / "branch_results.tsv.gz", sep="\t", index=False, compression="gzip")
 
-    axis_results = classify_axes(axes, trios, branches)
+    axis_results = classify_axes(axes, trios, branches, branch_dir)
     axis_results.to_csv(RES / "axis_results.tsv", sep="\t", index=False)
     summary = summarize_axes(axis_results)
     summary.to_csv(RES / "summary.tsv", sep="\t", index=False)

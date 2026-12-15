@@ -1,25 +1,44 @@
 # Empirical assessment of direction consistency
 
-This analysis uses permutation testing to assess whether direction consistency among inferred eLncRNA–eGene–cancer axes exceeds the expectation under random assignment of expression-correlation signs within each tissue and QTL data source.
-
-## Input
-
-Download Additional file 6 (Table S5) from the article's supplementary materials. The script reads the active worksheet, which must be `Tiered axes`. Use the revised workbook and keep its worksheet layout and row order. The script uses the reported evidence tiers, Spearman correlations, and genetic and clinical evidence to reconstruct each record's consistency classification and check it against Table S5.
-
 ## Requirements and execution
 
 The analysis was tested with Python 3.10 and the package versions in `requirements.txt`. A C++11 compiler is also required. The script compiles its permutation engine in a temporary directory and uses `g++` by default. To use another compiler, set `CXX` to its executable name or path, for example `export CXX=clang++`. Use a compiler installation with access to the C++ standard library headers.
 
-Run these commands from the directory containing the script. Substitute the path to your downloaded workbook for the example input path.
+Run from this analysis directory with Snakemake. Place the downloaded workbook
+at the `table_s5` path in [config.yaml](config.yaml), or supply its path with
+`--config "table_s5=/path/to/Table S5.xlsx"`.
 
 ```sh
 python -m pip install -r requirements.txt
+snakemake --cores 1
+```
+
+The `assess_direction_consistency` rule writes `direction_consistency_results.xlsx`.
+Set `output_file` to change the workbook path. To run the script directly:
+
+```sh
 python "Empirical assessment of direction consistency.py" \
   "inputs/Additional file 6_TableS5_Tiered eLncRNA-eGene-cancer axes_new.xlsx" \
   "direction_consistency_results.xlsx"
 ```
 
 The first positional argument is the Table S5 path. The second is the output Excel path. Use `--help` to see the command syntax.
+
+This analysis uses permutation testing to assess whether direction consistency among inferred eLncRNA–eGene–cancer axes exceeds the expectation under random assignment of expression-correlation signs within each tissue and QTL data source.
+
+## Input
+
+Download Additional file 6 (Table S5) from the article's supplementary materials. The script reads the active worksheet, which must be `Tiered axes`. Use the revised workbook and keep its worksheet layout and row order. The script uses the reported evidence tiers, Spearman correlations, and genetic and clinical evidence to reconstruct each record's consistency classification and check it against Table S5.
+
+The script reads cell values from row 4 onward in the active `Tiered axes` sheet.
+
+| Data | Excel columns |
+| --- | --- |
+| Pair, stratum and cancer | A (eLncRNA ID), G (eGene ID), M (tissue), N (QTL data source), O (matched cancer), P (Spearman correlation). |
+| Genetic evidence | U and AG (cancer labels), W/Y/AA and AI/AK/AM (S-PrediXcan, MR, and SMR effects), BF and BH (supported methods), in eLncRNA and eGene order. |
+| eLncRNA clinical evidence | AO–AQ and AR–AT (survival evidence blocks), AR/AU (DE effects), AV (DE significance flag). |
+| eGene clinical evidence | AV–AX and AY–BA (survival evidence blocks), AY/BB (DE effects), BC (DE significance flag). |
+| Tier and validation | BE (eligible tier), BK (reported consistency types). |
 
 ## Analysis
 

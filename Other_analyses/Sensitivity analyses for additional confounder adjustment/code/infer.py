@@ -200,8 +200,10 @@ def run(key, axes, trios, cna, extra, subtypes):
 
     records = []
     unavailable = []
-    binary_path = CACHE / f"{key}.bn.bin"
-    metadata_path = CACHE / f"{key}.bn.meta.tsv"
+    bn_cache = Path(os.environ.get("CONFOUND_BN_CACHE_DIR", CACHE))
+    bn_cache.mkdir(parents=True, exist_ok=True)
+    binary_path = bn_cache / f"{key}.bn.bin"
+    metadata_path = bn_cache / f"{key}.bn.meta.tsv"
     with binary_path.open("wb") as binary_output:
         for axis in axes.itertuples():
             axis_trios = trios[trios.axis_id == axis.axis_id]
@@ -275,9 +277,12 @@ def run(key, axes, trios, cna, extra, subtypes):
 
 
 def main():
-    axes = pd.read_csv(RES / "original_axes.tsv", sep="\t")
-    trios = pd.read_csv(RES / "original_trios.tsv", sep="\t")
-    cna = pd.read_csv(CACHE / "tcga.cna.tsv.gz", sep="\t", index_col=0)
+    source_tables = Path(os.environ.get("CONFOUND_TABLE_DIR", RES))
+    cna_path = Path(os.environ.get("CONFOUND_CNA_PATH", CACHE / "tcga.cna.tsv.gz"))
+    RES.mkdir(parents=True, exist_ok=True)
+    axes = pd.read_csv(source_tables / "original_axes.tsv", sep="\t")
+    trios = pd.read_csv(source_tables / "original_trios.tsv", sep="\t")
+    cna = pd.read_csv(cna_path, sep="\t", index_col=0)
     extra = pd.read_csv(CACHE / "tcga.extra.tsv", sep="\t", index_col=0)
     subtypes = pd.read_csv(CACHE / "tcga.subtypes.tsv", sep="\t", index_col=0).iloc[:, 0]
     for key, tissue_axes in axes.groupby("key"):

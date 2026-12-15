@@ -1,0 +1,16 @@
+configfile: "config.yaml"
+
+
+rule all:
+    input:
+        config['output_file']
+
+
+rule assess_direction_consistency:
+    input:
+        table_s5 = config['table_s5'],
+        script = "Empirical assessment of direction consistency.py",
+    output:
+        config['output_file']
+    shell:
+        "python {input.script:q} {input.table_s5:q} {output[0]:q}"

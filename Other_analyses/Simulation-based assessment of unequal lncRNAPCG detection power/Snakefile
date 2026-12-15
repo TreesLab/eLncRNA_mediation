@@ -1,0 +1,304 @@
+from os import getegid, geteuid
+from pathlib import Path
+from shlex import join
+
+
+configfile: "config.yaml"
+
+
+ROOT = Path(workflow.basedir).resolve()
+PACKAGE = ROOT / "power_imbalance_code_data"
+REFERENCE = PACKAGE / "reference"
+PLANS = PACKAGE / "plans"
+OUTPUT = (ROOT / config['output_dir']).resolve()
+SCRATCH = OUTPUT / ".work"
+IMAGE = "elncrna-benchmark:20261111"
+
+if OUTPUT == ROOT or OUTPUT in ROOT.parents or OUTPUT.is_relative_to(PACKAGE):
+    raise ValueError("output_dir must be separate from the analysis inputs")
+
+REPETITIONS = {"primary": 100, "background_sensitivity": 10}
+CONDITIONS = ["equal_reliability", "lncRNA_lower_reliability", "PCG_lower_reliability"]
+RUNNER = str(PACKAGE / "helper" / "run_power_stage.py")
+NATIVE_RUNNER = str(PACKAGE / "helper" / "run_power_native.py")
+REFERENCE_VCF = str(REFERENCE / "reference.GRCh38.vcf.gz")
+REFERENCE_SNPS = str(REFERENCE / "reference.snps.tsv")
+WORK = str(SCRATCH / "{stage}" / "runs" / "rep{rep}" / "{condition}")
+STAGE_OUTPUT = OUTPUT / "{stage}"
+PAIR_FILES = [
+    str(STAGE_OUTPUT / "archives" / "rep{rep}.tar.zst"),
+    str(STAGE_OUTPUT / "archive_index" / "rep{rep}.json"),
+    str(STAGE_OUTPUT / "replicate_metrics" / "rep{rep}.calibration.tsv"),
+    str(STAGE_OUTPUT / "replicate_metrics" / "rep{rep}.impact.tsv"),
+    str(STAGE_OUTPUT / "replicate_metrics" / "rep{rep}.audit.tsv"),
+]
+OBSERVED_FILES = [
+    "data/genotypes.vcf",
+    "data/lncRNA.adjusted.bed",
+    "data/protein_coding.adjusted.bed",
+    "data/lncRNA.normalized.bed",
+    "data/protein_coding.normalized.bed",
+    "data/expression_adjusted.tsv",
+    "data/expression_normalized.tsv",
+    "data/candidates.tsv",
+]
+SIMULATION_FILES = [
+    *OBSERVED_FILES,
+    "data/ground_truth.tsv",
+    "data/background_ground_truth.tsv",
+    "data/expression_sem.tsv",
+    "data/covariates.tsv",
+    "data/measurement_audit.tsv",
+    "data/manifest.json",
+]
+QTL_FILES = [
+    "qtl_0.05/A.trios.tsv",
+    "qtl_0.05/B.trios.tsv",
+    "qtl_0.05/lncRNA.cis.significant.txt",
+    "qtl_0.05/protein_coding.cis.significant.txt",
+]
+PREDICTIONS_FILE = "qtl_0.05/pct_0.05/predictions.tsv"
+CONDITION_SCORE_FILES = [
+    "qtl_0.05/pct_0.05/predictions_with_truth_FOR_SCORING_ONLY.tsv",
+    "DATASET_COMPLETED.json",
+]
+STAGE_RESULTS = [
+    str(STAGE_OUTPUT / name)
+    for name in [
+        "RUN_COMPLETED.json",
+        "AGGREGATION_VERIFIED.json",
+        "power_calibration_replicates.tsv",
+        "power_impact_replicates.tsv",
+        "measurement_audit_replicates.tsv",
+        "power_calibration.tsv",
+        "power_impact.tsv",
+        "paired_differences_replicates.tsv",
+        "paired_differences.tsv",
+        "pooled_direction_accuracy.tsv",
+        "paired_pooled_direction_accuracy.tsv",
+        "paired_qtl_differences_replicates.tsv",
+        "paired_qtl_differences.tsv",
+    ]
+]
+
+
+def docker_command(_wildcards, threads):
+    """Build the shared container command for one Snakemake job."""
+    return join([
+        "docker", "run", "--rm", "--platform", "linux/amd64",
+        "--cpus", str(threads), "--memory", "16g",
+        "--user", f"{geteuid()}:{getegid()}",
+        "-e", "HOME=/tmp",
+        "-e", "PYTHONDONTWRITEBYTECODE=1",
+        "-e", "PYTHONPATH=/opt/benchmark",
+        "-e", "OPENBLAS_NUM_THREADS=1",
+        "-e", "OMP_NUM_THREADS=1",
+        "-e", "MKL_NUM_THREADS=1",
+        "-v", f"{PACKAGE / 'benchmark'}:/opt/benchmark",
+        "-v", f"{PACKAGE / 'helper'}:/helper:ro",
+        "-v", f"{REFERENCE}:/reference:ro",
+        "-v", f"{PLANS}:/plans:ro",
+        "-v", f"{OUTPUT}:/deliver",
+        "-v", f"{SCRATCH}:/power",
+        "--entrypoint", "python", IMAGE,
+    ])
+
+
+def stage_archives(wildcards):
+    """Collect every archived repetition for the requested study stage."""
+    repetitions = [f"{rep:03d}" for rep in range(1, REPETITIONS[wildcards.stage] + 1)]
+    return expand(PAIR_FILES, stage=wildcards.stage, rep=repetitions)
+
+
+wildcard_constraints:
+    stage = "primary|background_sensitivity",
+    rep = r"(?:00[1-9]|0[1-9][0-9]|100)",
+    condition = "equal_reliability|lncRNA_lower_reliability|PCG_lower_reliability"
+
+
+rule all:
+    input:
+        expand(STAGE_RESULTS, stage=list(REPETITIONS)),
+
+
+rule primary:
+    input:
+        expand(STAGE_RESULTS, stage="primary"),
+
+
+rule background_sensitivity:
+    input:
+        expand(STAGE_RESULTS, stage="background_sensitivity"),
+
+
+rule profile:
+    input:
+        expand(PAIR_FILES, stage="primary", rep="001"),
+
+
+rule prepare_study:
+    input:
+        plan = str(PLANS / "{stage}" / "STUDY_PLAN.json"),
+        config = str(PACKAGE / "benchmark" / "config.yaml"),
+        vcf = REFERENCE_VCF,
+        snps = REFERENCE_SNPS,
+        runner = RUNNER,
+    output:
+        plan = str(STAGE_OUTPUT / "STUDY_PLAN.json"),
+        environment = str(STAGE_OUTPUT / "validation_native" / "environment.json"),
+    params:
+        docker = docker_command,
+        scratch = str(SCRATCH),
+    shell:
+        """
+        mkdir -p {params.scratch:q}
+        {params.docker} /helper/run_power_stage.py prepare-study {wildcards.stage:q}
+        """
+
+
+rule simulate_condition:
+    input:
+        study = rules.prepare_study.output,
+        vcf = REFERENCE_VCF,
+        snps = REFERENCE_SNPS,
+        runner = RUNNER,
+    output:
+        temp([f"{WORK}/{name}" for name in SIMULATION_FILES]),
+    priority:
+        10
+    params:
+        docker = docker_command,
+    shell:
+        """
+        {params.docker} /helper/run_power_stage.py simulate \
+            {wildcards.stage:q} {wildcards.rep:q} {wildcards.condition:q}
+        """
+
+
+rule discover_qtls:
+    input:
+        plan = rules.prepare_study.output.plan,
+        vcf = f"{WORK}/data/genotypes.vcf",
+        lnc_bed = f"{WORK}/data/lncRNA.adjusted.bed",
+        gene_bed = f"{WORK}/data/protein_coding.adjusted.bed",
+        runner = RUNNER,
+    output:
+        temp([f"{WORK}/{name}" for name in QTL_FILES]),
+    threads:
+        2
+    priority:
+        20
+    params:
+        docker = docker_command,
+    shell:
+        """
+        {params.docker} /helper/run_power_stage.py discover-qtls \
+            {wildcards.stage:q} {wildcards.rep:q} {wildcards.condition:q}
+        """
+
+
+rule predict_regulation:
+    input:
+        plan = rules.prepare_study.output.plan,
+        observed = [f"{WORK}/{name}" for name in OBSERVED_FILES],
+        qtl = rules.discover_qtls.output,
+        runner = RUNNER,
+    output:
+        temp(f"{WORK}/{PREDICTIONS_FILE}"),
+    priority:
+        30
+    params:
+        docker = docker_command,
+    shell:
+        """
+        {params.docker} /helper/run_power_stage.py predict \
+            {wildcards.stage:q} {wildcards.rep:q} {wildcards.condition:q}
+        """
+
+
+rule score_condition:
+    input:
+        plan = rules.prepare_study.output.plan,
+        predictions = rules.predict_regulation.output,
+        truth = f"{WORK}/data/ground_truth.tsv",
+        vcf = f"{WORK}/data/genotypes.vcf",
+        runner = RUNNER,
+    output:
+        temp([f"{WORK}/{name}" for name in CONDITION_SCORE_FILES]),
+    priority:
+        40
+    params:
+        docker = docker_command,
+    shell:
+        """
+        {params.docker} /helper/run_power_stage.py score \
+            {wildcards.stage:q} {wildcards.rep:q} {wildcards.condition:q}
+        """
+
+
+rule verify_and_archive_pair:
+    input:
+        plan = rules.prepare_study.output.plan,
+        simulated = expand([f"{WORK}/{name}" for name in SIMULATION_FILES],
+                         condition=CONDITIONS, allow_missing=True),
+        qtls = expand([f"{WORK}/{name}" for name in QTL_FILES],
+                    condition=CONDITIONS, allow_missing=True),
+        predictions = expand(f"{WORK}/{PREDICTIONS_FILE}",
+                           condition=CONDITIONS, allow_missing=True),
+        scores = expand([f"{WORK}/{name}" for name in CONDITION_SCORE_FILES],
+                      condition=CONDITIONS, allow_missing=True),
+        runner = RUNNER,
+        archive_runner = NATIVE_RUNNER,
+    output:
+        PAIR_FILES,
+    priority:
+        50
+    params:
+        docker = docker_command,
+        keep = expand([f"{{condition}}/{name}" for name in
+                     [*SIMULATION_FILES, *QTL_FILES, PREDICTIONS_FILE, *CONDITION_SCORE_FILES]],
+                    condition=CONDITIONS),
+    shell:
+        """
+        {params.docker} /helper/run_power_stage.py verify-and-archive \
+            {wildcards.stage:q} {wildcards.rep:q} --keep {params.keep:q}
+        """
+
+
+rule summarize_power_study:
+    input:
+        plan = rules.prepare_study.output.plan,
+        archived_pairs = stage_archives,
+        runner = RUNNER,
+        aggregation = str(PACKAGE / "helper" / "canonical_power_aggregation.py"),
+        pooled_accuracy = str(PACKAGE / "helper" / "pooled_power_accuracy.py"),
+    output:
+        STAGE_RESULTS,
+    params:
+        docker = docker_command,
+    shell:
+        """
+        {params.docker} /helper/run_power_stage.py summarize {wildcards.stage:q}
+        """
+
+
+rule audit:
+    input:
+        summaries = expand(STAGE_RESULTS, stage=list(REPETITIONS)),
+        primary_pairs = expand(PAIR_FILES, stage="primary",
+                             rep=[f"{rep:03d}" for rep in range(1, REPETITIONS["primary"] + 1)]),
+        sensitivity_pairs = expand(PAIR_FILES, stage="background_sensitivity",
+                                 rep=[f"{rep:03d}" for rep in range(1, REPETITIONS["background_sensitivity"] + 1)]),
+        runner = str(PACKAGE / "helper" / "audit_power_study.py"),
+        candidate_audit = str(PACKAGE / "helper" / "audit_candidate_background.py"),
+    output:
+        str(OUTPUT / "reproducibility" / "FINAL_VALIDATION.json"),
+        str(OUTPUT / "reproducibility" / "paired_validation.tsv"),
+        str(OUTPUT / "reproducibility" / "BACKGROUND_CANDIDATE_VALIDATION.json"),
+        str(OUTPUT / "reproducibility" / "background_candidate_matrix_validation.tsv"),
+    params:
+        docker = docker_command,
+    shell:
+        """
+        {params.docker} /helper/audit_power_study.py --root /deliver
+        """

@@ -7,7 +7,8 @@ ROOT=Path(__file__).resolve().parents[1]
 tools=os.environ.get('CONFOUND_SPREADSHEET_TOOLS')
 if not tools:raise SystemExit('Set CONFOUND_SPREADSHEET_TOOLS to the bundled spreadsheets/container_tools directory.')
 if not hasattr(os,'fchmod'):os.fchmod=lambda fd,mode:None
-book=ROOT/'deliverables/confound_results_final.xlsx'
+report_dir = Path(os.environ.get('CONFOUND_REPORT_DIR', ROOT))
+book = report_dir / 'deliverables/confound_results_final.xlsx'
 sys.argv=[str(Path(tools)/'set_default_font.py'),str(book),'--middle','--print-output','Summary','--print-input','Tissues','--print-input','Axes','--print-input','Branches','--print-input','Tiers','--print-input','COLCA1','--print-support','Methods']
 runpy.run_path(sys.argv[0],run_name='__main__')
 with zipfile.ZipFile(book) as z:parts={name:z.read(name) for name in z.namelist()}

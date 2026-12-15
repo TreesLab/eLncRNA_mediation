@@ -1,0 +1,216 @@
+from os import environ
+from pathlib import Path
+from shlex import join
+
+
+configfile: "config.yaml"
+
+
+ROOT = Path(workflow.basedir).resolve()
+INPUTS = (ROOT / config['input_dir']).resolve()
+ADDITIONAL = ROOT / (config['additional_files'] or INPUTS / "additional_files")
+CHAIN = ROOT / config['chain']
+OUTPUT = (ROOT / config['output_dir']).resolve()
+if OUTPUT == ROOT or OUTPUT in ROOT.parents or OUTPUT == INPUTS or OUTPUT.is_relative_to(INPUTS):
+    raise ValueError("output_dir must be separate from the analysis root and raw inputs.")
+
+WORK = OUTPUT / ".work"
+TABLES = WORK / "source_tables"
+SAMPLE_CACHE = WORK / "sample_cache"
+CNA = WORK / "copy_numbers"
+INFERENCE = WORK / "inference"
+RESULTS = OUTPUT / "results"
+REPORT_RESULTS = ROOT / (config['report_results_dir'] or RESULTS)
+RAW_REPORT = WORK / "report_build"
+WORKBOOK_DATA = str(OUTPUT / "workbook_data.json")
+DELIVERABLE = "deliverables/confound_results_final.xlsx"
+RECONCILIATION = str(OUTPUT / "audit/final_report_reconciliation.json")
+
+TABLE_S3 = str(ADDITIONAL / "Additional file 4_TableS3_All_trios_BN_PCT_bidirectional.xlsx")
+TABLE_S5 = str(ADDITIONAL / "Additional file 6_TableS5_Tiered eLncRNA-eGene-cancer axes_new.xlsx")
+ESTIMATE = str(INPUTS / "TCGA_ESTIMATE_scores.csv")
+SAMPLE_INPUTS = [
+    str(INPUTS / name) for name in (
+        "TCGA_covariates.zip",
+        "GTEx_covariates.zip",
+        "TCGA_tpm_lnc.zip",
+        "TCGA_tpm_pc.zip",
+        "GTEx_tpm_1.zip",
+        "GTEx_tpm_2.zip",
+        "GTEx_tpm_3.zip",
+        "genotyped data_subset.zip",
+        "GTEx_Analysis_v8_Annotations_SampleAttributesDS.txt",
+        "GTEx cell composition/Cellular deconvolution of GTEx tissues powers discovery "
+        "of disease and cell-type associated regulatory variants/Data4_17.zip",
+        "TCGA ABSOLUTE purity/TCGA_mastercalls.abs_tables_JSedit.fixed.txt",
+        "TCGASubtype.20170308.tsv",
+    )
+]
+SUMMARY_FILES = ("summary.tsv", "axis_results.tsv", "branch_results.tsv.gz", "tier_retention.tsv")
+PREVIEWS = ("Summary", "Tissues", "Axes", "Branches", "Tiers", "COLCA1", "Methods")
+SPREADSHEET_TOOLS = environ.get("CONFOUND_SPREADSHEET_TOOLS")
+
+
+def environment(**paths):
+    return join(["env", *(f"CONFOUND_{name}={path}" for name, path in paths.items())])
+
+
+rule all:
+    input:
+        [str(RESULTS / filename) for filename in SUMMARY_FILES],
+        str(RESULTS / "COLCA1_results.tsv"),
+        str(RESULTS / "COLCA1_diagnostics.tsv"),
+
+
+rule report:
+    input:
+        str(OUTPUT / DELIVERABLE),
+        expand(str(OUTPUT / "previews/{sheet}.png"), sheet=PREVIEWS),
+        RECONCILIATION,
+
+
+rule prepare_study_inputs:
+    input:
+        table_s3 = TABLE_S3,
+        table_s5 = TABLE_S5,
+        estimate = ESTIMATE,
+        sample_data = SAMPLE_INPUTS,
+        script = "code/prepare.py",
+    output:
+        cache = directory(str(SAMPLE_CACHE)),
+        tables = directory(str(TABLES)),
+    params:
+        env = environment(
+            INPUT_DIR=INPUTS, ADDITIONAL_FILES=ADDITIONAL,
+            CACHE_DIR=SAMPLE_CACHE, RESULTS_DIR=TABLES,
+        ),
+    shell:
+        "{params.env} python {input.script:q}"
+
+
+rule map_copy_numbers:
+    input:
+        tables = rules.prepare_study_inputs.output.tables,
+        chain = str(CHAIN),
+        estimate = ESTIMATE,
+        segments = str(INPUTS / "TCGA somatic CNA/TCGA_mastercalls.abs_segtabs.fixed.txt.zip"),
+        script = "code/cna.py",
+        shared = "code/prepare.py",
+    output:
+        mapping = str(CNA / "cna_coordinate_mapping.tsv"),
+        copy_numbers = str(CNA / "tcga.cna.tsv.gz"),
+    params:
+        env = environment(
+            INPUT_DIR=INPUTS, TABLE_DIR=TABLES, RESULTS_DIR=CNA,
+            CHAIN=CHAIN, CNA_PATH=CNA / "tcga.cna.tsv.gz",
+        ),
+    shell:
+        "{params.env} python {input.script:q}"
+
+
+rule infer_and_score_branches:
+    input:
+        cache = rules.prepare_study_inputs.output.cache,
+        tables = rules.prepare_study_inputs.output.tables,
+        copy_numbers = rules.map_copy_numbers.output.copy_numbers,
+        script = "code/infer.py",
+        shared = "code/prepare.py",
+        scorer = "code/score_bn.R",
+    output:
+        branches = directory(str(INFERENCE)),
+    params:
+        env = environment(
+            CACHE_DIR=SAMPLE_CACHE, TABLE_DIR=TABLES, RESULTS_DIR=INFERENCE,
+            CNA_PATH=CNA / "tcga.cna.tsv.gz", BN_CACHE_DIR=INFERENCE / "bn",
+        ),
+    shell:
+        "{params.env} python {input.script:q}"
+
+
+rule summarize_retention:
+    input:
+        tables = rules.prepare_study_inputs.output.tables,
+        branches = rules.infer_and_score_branches.output.branches,
+        script = "code/summarize.py",
+    output:
+        [str(RESULTS / filename) for filename in SUMMARY_FILES],
+    params:
+        env = environment(TABLE_DIR=TABLES, BRANCH_DIR=INFERENCE, RESULTS_DIR=RESULTS),
+    shell:
+        "{params.env} python {input.script:q}"
+
+
+rule assess_colca1:
+    input:
+        cache = rules.prepare_study_inputs.output.cache,
+        tables = rules.prepare_study_inputs.output.tables,
+        script = "code/colca.py",
+        shared = "code/infer.py",
+    output:
+        results = str(RESULTS / "COLCA1_results.tsv"),
+        diagnostics = str(RESULTS / "COLCA1_diagnostics.tsv"),
+    params:
+        env = environment(CACHE_DIR=SAMPLE_CACHE, TABLE_DIR=TABLES, RESULTS_DIR=RESULTS),
+    shell:
+        "{params.env} python {input.script:q}"
+
+
+# Workbook report
+
+rule prepare_report_data:
+    input:
+        results = [str(REPORT_RESULTS / name) for name in (*SUMMARY_FILES, "COLCA1_results.tsv")],
+        script = "code/prepare_report.py",
+    output:
+        WORKBOOK_DATA,
+    params:
+        env = environment(RESULTS_DIR=REPORT_RESULTS, REPORT_DIR=OUTPUT),
+    shell:
+        "{params.env} python {input.script:q}"
+
+
+rule build_report_workbook:
+    input:
+        data = WORKBOOK_DATA,
+        script = "code/build_results.mjs",
+    output:
+        workbook = str(RAW_REPORT / DELIVERABLE),
+        previews = expand(str(OUTPUT / "previews/{sheet}.png"), sheet=PREVIEWS),
+    params:
+        env = environment(
+            REPORT_DIR=RAW_REPORT, REPORT_DATA=WORKBOOK_DATA,
+            PREVIEWS_DIR=OUTPUT / "previews",
+        ),
+    shell:
+        "{params.env} node {input.script:q}"
+
+
+rule format_report_workbook:
+    input:
+        workbook = rules.build_report_workbook.output.workbook,
+        script = "code/format_results.py",
+        tools = (
+            [str(Path(SPREADSHEET_TOOLS).resolve() / "set_default_font.py")]
+            if SPREADSHEET_TOOLS else []
+        ),
+    output:
+        str(OUTPUT / DELIVERABLE),
+    params:
+        env = environment(REPORT_DIR=OUTPUT),
+        deliverables = str(OUTPUT / "deliverables"),
+    shell:
+        "mkdir -p {params.deliverables:q} && cp {input.workbook:q} {output:q} && "
+        "{params.env} python {input.script:q}"
+
+
+rule reconcile_report:
+    input:
+        data = WORKBOOK_DATA,
+        workbook = rules.format_report_workbook.output[0],
+        script = "code/verify_release.py",
+    output:
+        RECONCILIATION,
+    params:
+        env = environment(REPORT_DIR=OUTPUT),
+    shell:
+        "{params.env} python {input.script:q}"

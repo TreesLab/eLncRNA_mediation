@@ -1,0 +1,9 @@
+input_dir: inputs
+output_dir: results
+# Derive these paths from input_dir when null.
+axes: null
+gtf: null
+cancer_rows: null
+regions: reference/complex_ld_regions.csv
+# Set a workbook path to generate assignments from Table S5.
+table_s5: null

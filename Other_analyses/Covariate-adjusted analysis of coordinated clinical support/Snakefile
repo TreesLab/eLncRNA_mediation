@@ -1,0 +1,24 @@
+configfile: "config.yaml"
+
+
+rule all:
+    input:
+        f"{config['output_dir']}/clinical_results.csv",
+        f"{config['output_dir']}/clinical_audit.csv.gz"
+
+
+rule assess_clinical_support:
+    input:
+        table_s4 = config['table_s4'],
+        table_s5 = config['table_s5'],
+        script = "Covariate-adjusted analysis of coordinated clinical support.py",
+    output:
+        results = f"{config['output_dir']}/clinical_results.csv",
+        audit = f"{config['output_dir']}/clinical_audit.csv.gz",
+    params:
+        output_dir = config['output_dir'],
+    shell:
+        "python {input.script:q}"
+        " --table-s4 {input.table_s4:q}"
+        " --table-s5 {input.table_s5:q}"
+        " --output-dir {params.output_dir:q}"

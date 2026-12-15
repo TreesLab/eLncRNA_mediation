@@ -1,0 +1,66 @@
+from pathlib import Path
+
+
+configfile: "config.yaml"
+
+
+OUTPUT = Path(config['output_dir'])
+
+
+rule all:
+    input:
+        str(OUTPUT / "genomic_enrichment_tables.xlsx"),
+        str(OUTPUT / "enrichment.csv"),
+
+
+rule verify:
+    input:
+        str(OUTPUT / "workbook_verified.txt"),
+
+
+rule characterize_genomic_configuration:
+    input:
+        table_s3 = config['table_s3'],
+        gtf = config['gtf'],
+        script = "Genomic_characterization_and_enrichment_sensitivity/Genomic_characterization.py",
+    output:
+        summary = str(OUTPUT / "genomic_summary.csv"),
+        axes = str(OUTPUT / "axis_annotations.csv"),
+        pairs = str(OUTPUT / "pair_annotations.csv"),
+    params:
+        output_dir = str(OUTPUT),
+    shell:
+        "python {input.script:q} --table-s3 {input.table_s3:q} --gtf {input.gtf:q} "
+        "--output-dir {params.output_dir:q}"
+
+
+rule analyze_enrichment:
+    input:
+        summary = str(OUTPUT / "genomic_summary.csv"),
+        axes = str(OUTPUT / "axis_annotations.csv"),
+        pairs = str(OUTPUT / "pair_annotations.csv"),
+        script = "Genomic_characterization_and_enrichment_sensitivity/Genomic_enrichment_sensitivity.py",
+    output:
+        workbook = str(OUTPUT / "genomic_enrichment_tables.xlsx"),
+        enrichment = str(OUTPUT / "enrichment.csv"),
+    params:
+        output_dir = str(OUTPUT),
+    shell:
+        "python {input.script:q} --output-dir {params.output_dir:q}"
+
+
+rule verify_workbook:
+    input:
+        workbook = str(OUTPUT / "genomic_enrichment_tables.xlsx"),
+        reference = config['reference'],
+        script = "Genomic_characterization_and_enrichment_sensitivity/Genomic_enrichment_sensitivity.py",
+    output:
+        str(OUTPUT / "workbook_verified.txt"),
+    params:
+        code = (
+            "import os, runpy, sys; sys.path.insert(0, os.path.dirname(sys.argv[1])); "
+            "runpy.run_path(sys.argv[1])['verify_workbook'](*sys.argv[2:])"
+        ),
+    shell:
+        "python {params.code:q} {input.script:q} {input.workbook:q} "
+        "{input.reference:q} > {output:q}"
