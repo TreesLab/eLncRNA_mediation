@@ -1,0 +1,422 @@
+import json
+from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(workflow.basedir) / "scripts"))
+from workflow import (
+    CHROMOSOMES,
+    KIND_INDEX,
+    LD_EXTENSIONS,
+    PROJECT,
+    analysis,
+    audit_inputs,
+    executable,
+    qtl_sources,
+    workflow_options,
+)
+
+
+wildcard_constraints:
+    dataset = "GTEx|TCGA",
+    gene_type = "lncRNA|protein_coding",
+    tissue = r"[A-Za-z0-9_.-]+",
+    gwas = r"[A-Za-z0-9_.-]+",
+    chrom = r"(?:[1-9]|1[0-9]|2[0-2])",
+
+
+configfile: "config.yaml"
+
+OPTIONS = workflow_options(config)
+_, SETTINGS = analysis.parse_args(OPTIONS["base"] + OPTIONS["models"] + OPTIONS["audit"])
+CODE = [
+    str(PROJECT / "batch_joint_sldsc.py"),
+    str(PROJECT / "batch_nominal_all_enrichment.py"),
+    str(PROJECT / "scripts/workflow.py"),
+]
+_, TISSUE_LISTS = analysis.selection_lists(SETTINGS)
+SEPARATE_UNKNOWN = SETTINGS.unmapped_reference == "separate"
+TABLE_S2_AUDIT = [] if SETTINGS.skip_table_s2_audit else [
+    "results/tableS2_audit.tsv",
+    "results/tableS2_audit_summary.json",
+]
+UNKNOWN_ANNOTATIONS = [
+    "results/prep/mapping_unknown/ldscores/mapping_unknown.{chrom}.annot.gz",
+    "results/prep/mapping_unknown/ldscores/mapping_unknown.{chrom}.annot.gz.json",
+] if SEPARATE_UNKNOWN else []
+
+
+rule all:
+    input:
+        "results/source_audit.tsv",
+        "results/audit_findings.json",
+        TABLE_S2_AUDIT,
+        "results/sldsc_results.tsv",
+        "results/fgwas_results.tsv",
+        "results/model_status.tsv",
+
+
+def annotation_targets(wildcards):
+    _, tissues, _ = analysis.select_contexts(SETTINGS)
+    return expand(
+        [
+            "results/reference_map/chr{chrom}.npz",
+            "results/reference_map/chr{chrom}.npz.json",
+            *UNKNOWN_ANNOTATIONS,
+        ],
+        chrom=CHROMOSOMES,
+    ) + expand(
+        [
+            "results/canonical/{dataset}_{tissue}.npz",
+            "results/canonical/{dataset}_{tissue}.npz.json",
+            "results/annotation_qc/{dataset}_{tissue}.tsv",
+            *expand(
+                [
+                    "results/prep/{dataset}/{gene_type}/{tissue}/ldscores/{tissue}.{gene_type}.eqtl.{chrom}.annot.gz",
+                    "results/prep/{dataset}/{gene_type}/{tissue}/ldscores/{tissue}.{gene_type}.eqtl.{chrom}.annot.gz.json",
+                ],
+                gene_type=KIND_INDEX, chrom=CHROMOSOMES, dataset="{dataset}", tissue="{tissue}",
+            ),
+        ],
+        zip, dataset=[dataset for dataset, _ in tissues], tissue=[tissue for _, tissue in tissues],
+    )
+
+
+def unknown_ld_scores(wildcards):
+    if not SEPARATE_UNKNOWN:
+        return []
+
+    # The mapping metadata determines whether to add the nuisance covariate.
+    with checkpoints.check_reference_mapping.get().output.mapping.open() as handle:
+        if not json.load(handle)["has_unknown"]:
+            return []
+
+    return expand(
+        "results/prep/mapping_unknown/ldscores/mapping_unknown.{chrom}{suffix}",
+        chrom=CHROMOSOMES,
+        suffix=LD_EXTENSIONS,
+    )
+
+
+def ld_score_targets(wildcards):
+    _, tissues, _ = analysis.select_contexts(SETTINGS)
+    return unknown_ld_scores(wildcards) + [
+        path for dataset, tissue in tissues for path in expand(
+            "results/prep/{dataset}/{gene_type}/{tissue}/ldscores/{tissue}.{gene_type}.eqtl.{chrom}{suffix}",
+            dataset=dataset, tissue=tissue, gene_type=KIND_INDEX, chrom=CHROMOSOMES, suffix=LD_EXTENSIONS,
+        )
+    ]
+
+
+def fit_targets(pattern):
+    gwas_ids, tissues, _ = analysis.select_contexts(SETTINGS)
+    return [
+        path for dataset, tissue in tissues
+        for path in expand(pattern, dataset=dataset, tissue=tissue, gwas=gwas_ids)
+    ]
+
+
+def mapping_cache(wildcards):
+    cache = config["paths"]["reference_cache"]
+    if not cache:
+        return []
+    cache = Path(cache).resolve()
+    if cache == SETTINGS.output / "reference_map":
+        return []
+    return [
+        path for suffix in (".npz", ".npz.json")
+        if (path := cache / f"chr{wildcards.chrom}{suffix}").is_file()
+    ]
+
+
+def ldsc_program(wildcards):
+    return [SETTINGS.ldsc, *sorted((SETTINGS.ldsc.parent / "ldscore").glob("*.py"))]
+
+
+def ldsc_python(wildcards):
+    return executable(config["tools"]["ldsc_python"], "--ldsc-python")
+
+
+def fgwas_program(wildcards):
+    return executable(config["tools"]["fgwas"], "--fgwas")
+
+
+rule all_audit:
+    input:
+        "results/source_audit.tsv",
+        "results/audit_findings.json",
+        TABLE_S2_AUDIT,
+
+
+rule all_annotations:
+    input:
+        "results/workflow/selection.tsv",
+        annotation_targets,
+
+
+rule all_ldscores:
+    input:
+        "results/workflow/selection.tsv",
+        ld_score_targets,
+
+
+rule all_sldsc:
+    input:
+        lambda wildcards: fit_targets("results/workflow/sldsc/{dataset}/{tissue}/{gwas}.json"),
+
+
+rule all_fgwas:
+    input:
+        lambda wildcards: fit_targets("results/workflow/fgwas/{dataset}/{tissue}/{gwas}.json"),
+
+
+# Audit and shared QTL inputs
+
+
+rule audit_sources:
+    input:
+        sources = lambda wildcards: audit_inputs(SETTINGS),
+        code = CODE,
+    output:
+        commands = "results/source_audit.tsv",
+        findings = "results/audit_findings.json",
+        table_s2 = TABLE_S2_AUDIT,
+    params:
+        cli = lambda wildcards: OPTIONS["base"] + OPTIONS["audit"],
+    script:
+        "scripts/audit_sources.py"
+
+
+rule initialize_selection:
+    input:
+        gwas_list = "runs_LDSC/runs_R/input/CGS.txt",
+        tissue_lists = expand("runs_LDSC/runs_R/input/{dataset}_list.txt", dataset=TISSUE_LISTS),
+        code = CODE,
+    output:
+        selection = "results/workflow/selection.tsv",
+    params:
+        cli = lambda wildcards: OPTIONS["base"],
+    script:
+        "scripts/initialize_selection.py"
+
+
+rule prepare_qtl_membership:
+    input:
+        selection = "results/workflow/selection.tsv",
+        qtl = lambda wildcards: qtl_sources(SETTINGS, wildcards.dataset, wildcards.tissue),
+        code = CODE,
+    output:
+        positions = "results/canonical/{dataset}_{tissue}.npz",
+        metadata = "results/canonical/{dataset}_{tissue}.npz.json",
+    params:
+        cli = lambda wildcards: OPTIONS["base"],
+    script:
+        "scripts/prepare_qtl_membership.py"
+
+
+# S-LDSC reference, annotations and model fits
+
+
+rule map_reference_chromosome:
+    input:
+        selection = "results/workflow/selection.tsv",
+        bim = f"{SETTINGS.bfile}{{chrom}}.bim",
+        source = lambda wildcards: analysis.reference_source(SETTINGS, int(wildcards.chrom)),
+        chain = [SETTINGS.chain] if SETTINGS.chain.is_file() else [],
+        cache = mapping_cache,
+        code = CODE,
+    output:
+        mapping = "results/reference_map/chr{chrom}.npz",
+        metadata = "results/reference_map/chr{chrom}.npz.json",
+        unknown = UNKNOWN_ANNOTATIONS,
+    params:
+        cli = lambda wildcards: OPTIONS["base"] + OPTIONS["mapping"],
+    script:
+        "scripts/map_reference_chromosome.py"
+
+
+checkpoint check_reference_mapping:
+    input:
+        metadata = expand("results/reference_map/chr{chrom}.npz.json", chrom=CHROMOSOMES),
+        code = CODE,
+    output:
+        mapping = "results/workflow/reference_mapping.json",
+    params:
+        cli = lambda wildcards: OPTIONS["base"],
+    script:
+        "scripts/check_reference_mapping.py"
+
+
+rule project_qtl_annotations:
+    input:
+        positions = "results/canonical/{dataset}_{tissue}.npz",
+        metadata = "results/canonical/{dataset}_{tissue}.npz.json",
+        reference = expand(
+            ["results/reference_map/chr{chrom}.npz", "results/reference_map/chr{chrom}.npz.json"],
+            chrom=CHROMOSOMES,
+        ),
+        code = CODE,
+    output:
+        qc = "results/annotation_qc/{dataset}_{tissue}.tsv",
+        annotations = expand(
+            [
+                "results/prep/{dataset}/{gene_type}/{tissue}/ldscores/{tissue}.{gene_type}.eqtl.{chrom}.annot.gz",
+                "results/prep/{dataset}/{gene_type}/{tissue}/ldscores/{tissue}.{gene_type}.eqtl.{chrom}.annot.gz.json",
+            ],
+            gene_type=KIND_INDEX, chrom=CHROMOSOMES, dataset="{dataset}", tissue="{tissue}",
+        ),
+    params:
+        cli = lambda wildcards: OPTIONS["base"],
+    script:
+        "scripts/project_qtl_annotations.py"
+
+
+rule compute_qtl_ld_scores:
+    input:
+        annotation = "results/prep/{dataset}/{gene_type}/{tissue}/ldscores/{tissue}.{gene_type}.eqtl.{chrom}.annot.gz",
+        bed = f"{SETTINGS.bfile}{{chrom}}.bed",
+        bim = f"{SETTINGS.bfile}{{chrom}}.bim",
+        fam = f"{SETTINGS.bfile}{{chrom}}.fam",
+        snps = f"{SETTINGS.print_snps}{{chrom}}",
+        ldsc = ldsc_program,
+        python = ldsc_python,
+        code = CODE,
+    output:
+        scores = "results/prep/{dataset}/{gene_type}/{tissue}/ldscores/{tissue}.{gene_type}.eqtl.{chrom}.l2.ldscore.gz",
+        counts = "results/prep/{dataset}/{gene_type}/{tissue}/ldscores/{tissue}.{gene_type}.eqtl.{chrom}.l2.M",
+        common_counts = "results/prep/{dataset}/{gene_type}/{tissue}/ldscores/{tissue}.{gene_type}.eqtl.{chrom}.l2.M_5_50",
+    params:
+        cli = lambda wildcards: OPTIONS["base"] + OPTIONS["ldsc"],
+        annotation = lambda wildcards: (wildcards.dataset, wildcards.tissue, KIND_INDEX[wildcards.gene_type]),
+        bfile = lambda wildcards, input: input.bed.removesuffix(f"{wildcards.chrom}.bed"),
+        print_snps = lambda wildcards, input: input.snps.removesuffix(wildcards.chrom),
+    script:
+        "scripts/compute_ld_scores.py"
+
+
+rule compute_unknown_ld_scores:
+    input:
+        annotation = "results/prep/mapping_unknown/ldscores/mapping_unknown.{chrom}.annot.gz",
+        bed = f"{SETTINGS.bfile}{{chrom}}.bed",
+        bim = f"{SETTINGS.bfile}{{chrom}}.bim",
+        fam = f"{SETTINGS.bfile}{{chrom}}.fam",
+        snps = f"{SETTINGS.print_snps}{{chrom}}",
+        ldsc = ldsc_program,
+        python = ldsc_python,
+        code = CODE,
+    output:
+        scores = "results/prep/mapping_unknown/ldscores/mapping_unknown.{chrom}.l2.ldscore.gz",
+        counts = "results/prep/mapping_unknown/ldscores/mapping_unknown.{chrom}.l2.M",
+        common_counts = "results/prep/mapping_unknown/ldscores/mapping_unknown.{chrom}.l2.M_5_50",
+    params:
+        cli = lambda wildcards: OPTIONS["base"] + OPTIONS["ldsc"],
+        annotation = ("_shared", "mapping_unknown", 2),
+        bfile = lambda wildcards, input: input.bed.removesuffix(f"{wildcards.chrom}.bed"),
+        print_snps = lambda wildcards, input: input.snps.removesuffix(wildcards.chrom),
+    script:
+        "scripts/compute_ld_scores.py"
+
+
+rule validate_sldsc_reference:
+    input:
+        baseline = list(map(str, analysis.common.prefix_files(SETTINGS.baseline))),
+        weights = expand(f"{SETTINGS.weights}{{chrom}}.l2.ldscore.gz", chrom=CHROMOSOMES),
+        frequency = expand(f"{SETTINGS.frq}{{chrom}}.frq", chrom=CHROMOSOMES),
+        code = CODE,
+    output:
+        validation = "results/workflow/sldsc_reference.json",
+    params:
+        baseline = lambda wildcards, input: input.baseline[0].removesuffix("1.l2.ldscore.gz"),
+    script:
+        "scripts/validate_sldsc_reference.py"
+
+
+rule fit_sldsc:
+    input:
+        qc = "results/annotation_qc/{dataset}_{tissue}.tsv",
+        annotations = expand(
+            [
+                "results/prep/{dataset}/{gene_type}/{tissue}/ldscores/{tissue}.{gene_type}.eqtl.{chrom}.annot.gz",
+                "results/prep/{dataset}/{gene_type}/{tissue}/ldscores/{tissue}.{gene_type}.eqtl.{chrom}.annot.gz.json",
+            ],
+            gene_type=KIND_INDEX, chrom=CHROMOSOMES, dataset="{dataset}", tissue="{tissue}",
+        ),
+        scores = expand(
+            "results/prep/{dataset}/{gene_type}/{tissue}/ldscores/{tissue}.{gene_type}.eqtl.{chrom}{suffix}",
+            dataset="{dataset}",
+            tissue="{tissue}",
+            gene_type=KIND_INDEX,
+            chrom=CHROMOSOMES,
+            suffix=LD_EXTENSIONS,
+        ),
+        mapping = expand("results/reference_map/chr{chrom}.npz.json", chrom=CHROMOSOMES) if SEPARATE_UNKNOWN else [],
+        unknown = unknown_ld_scores,
+        unknown_annotations = expand(UNKNOWN_ANNOTATIONS, chrom=CHROMOSOMES),
+        reference = "results/workflow/sldsc_reference.json",
+        baseline = list(map(str, analysis.common.prefix_files(SETTINGS.baseline))),
+        weights = expand(f"{SETTINGS.weights}{{chrom}}.l2.ldscore.gz", chrom=CHROMOSOMES),
+        frequency = expand(f"{SETTINGS.frq}{{chrom}}.frq", chrom=CHROMOSOMES),
+        sumstats = "runs_LDSC/runs_R/output/sumstats_input_chr_formatted/{gwas}.formatted.sumstats.gz",
+        ldsc = ldsc_program,
+        python = ldsc_python,
+        code = CODE,
+    output:
+        completion = "results/workflow/sldsc/{dataset}/{tissue}/{gwas}.json",
+    params:
+        cli = lambda wildcards: OPTIONS["base"] + OPTIONS["models"] + OPTIONS["ldsc"],
+        baseline = lambda wildcards, input: input.baseline[0].removesuffix("1.l2.ldscore.gz"),
+        weights = lambda wildcards, input: input.weights[0].removesuffix("1.l2.ldscore.gz"),
+        frequency = lambda wildcards, input: input.frequency[0].removesuffix("1.frq"),
+    script:
+        "scripts/fit_sldsc.py"
+
+
+# fgwas inputs and model fits
+
+
+rule prepare_fgwas_gwas:
+    input:
+        selection = "results/workflow/selection.tsv",
+        gwas = str(Path(config["paths"]["gwas_ma"]) / "{gwas}.ma"),
+        code = CODE,
+    output:
+        gwas = "results/gwas_cache/{gwas}.gz",
+        metadata = "results/gwas_cache/{gwas}.gz.json",
+    params:
+        cli = lambda wildcards: OPTIONS["base"],
+    script:
+        "scripts/prepare_fgwas_gwas.py"
+
+
+rule fit_fgwas:
+    input:
+        positions = "results/canonical/{dataset}_{tissue}.npz",
+        position_metadata = "results/canonical/{dataset}_{tissue}.npz.json",
+        gwas = "results/gwas_cache/{gwas}.gz",
+        gwas_metadata = "results/gwas_cache/{gwas}.gz.json",
+        fgwas = fgwas_program,
+        code = CODE,
+    output:
+        completion = "results/workflow/fgwas/{dataset}/{tissue}/{gwas}.json",
+    params:
+        cli = lambda wildcards: OPTIONS["base"] + OPTIONS["models"] + OPTIONS["fgwas"],
+    script:
+        "scripts/fit_fgwas.py"
+
+
+# Results shared by both analysis branches
+
+
+rule summarize_results:
+    input:
+        selection = "results/workflow/selection.tsv",
+        sldsc_fits = lambda wildcards: fit_targets("results/workflow/sldsc/{dataset}/{tissue}/{gwas}.json"),
+        fgwas_fits = lambda wildcards: fit_targets("results/workflow/fgwas/{dataset}/{tissue}/{gwas}.json"),
+        code = CODE,
+    output:
+        sldsc = "results/sldsc_results.tsv",
+        fgwas = "results/fgwas_results.tsv",
+        status = "results/model_status.tsv",
+    params:
+        cli = lambda wildcards: OPTIONS["base"] + OPTIONS["models"],
+    script:
+        "scripts/summarize_results.py"
